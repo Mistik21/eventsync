@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { profileUrl, refresh, useResource, write } from "./api";
 import { ActionDialog, Back, dateTime, invalid, Modal, ResourceStatus } from "./ui";
 import "../../wwwroot/css/activities.css";
@@ -14,8 +14,13 @@ const local = timestamp => {
 };
 
 function ActivityForm({ event, item, save, close }) {
-    const [limited, setLimited] = useState(Boolean(item?.maxParticipants && item.maxParticipants < unlimited));
-    const [limit, setLimit] = useState(String(limited ? item.maxParticipants : 10));
+    const minimum = Math.max(1, item?.participants?.length ?? 0);
+    const maximum = unlimited - 1;
+    const savedLimit = item?.maxParticipants;
+    const hasLimit = savedLimit > 0 && savedLimit < unlimited;
+    const [limited, setLimited] = useState(hasLimit);
+    const [limit, setLimit] = useState(String(hasLimit ? savedLimit : minimum));
+    const limitInput = useRef(null);
     const earliestStart = local(Math.ceil(Date.parse(event.eventStartTime) / 60_000) * 60_000);
     const [start, setStart] = useState(local(startOf(item ?? {})) || earliestStart);
 
@@ -49,9 +54,15 @@ function ActivityForm({ event, item, save, close }) {
             <input type="checkbox" role="switch" checked={limited} onChange={e => setLimited(e.target.checked)} />
         </label>
         {limited && <div className="activity-stepper">
-            <button type="button" aria-label="Уменьшить лимит" onClick={() => setLimit(String(Math.max(1, Number(limit) - 1)))}>−</button>
-            <input type="number" aria-label="Лимит участников" min="1" max="2147483646" required value={limit} onChange={e => setLimit(e.target.value)} />
-            <button type="button" aria-label="Увеличить лимит" onClick={() => setLimit(String(Math.min(unlimited - 1, Number(limit) + 1)))}>+</button>
+            <button type="button" aria-label="Уменьшить лимит" disabled={Number(limit) <= minimum} onClick={() => {
+                limitInput.current.stepDown();
+                setLimit(limitInput.current.value);
+            }}>−</button>
+            <input ref={limitInput} type="number" inputMode="numeric" aria-label="Лимит участников" min={minimum} max={maximum} required value={limit} onChange={e => setLimit(e.target.value)} />
+            <button type="button" aria-label="Увеличить лимит" disabled={Number(limit) >= maximum} onClick={() => {
+                limitInput.current.stepUp();
+                setLimit(limitInput.current.value);
+            }}>+</button>
         </div>}
         <label className="activity-field">Описание
             <textarea id="activity-description" name="description" rows={3} maxLength={1000} defaultValue={item?.description} placeholder="Добавить детали…" />
