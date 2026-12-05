@@ -24,6 +24,11 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
 
         builder.Property(e => e.MainImageUrl);
 
+        builder.Property(e => e.ImageEventUrl)
+            .HasColumnType("text[]")
+            .HasDefaultValueSql("ARRAY[]::text[]")
+            .IsRequired();
+
         builder.Property(e => e.EventStartTime)
             .IsRequired();
 

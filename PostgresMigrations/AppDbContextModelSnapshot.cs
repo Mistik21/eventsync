@@ -184,6 +184,12 @@ namespace eventsynс.PostgresMigrations
                     b.Property<DateTime>("EventStartTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.PrimitiveCollection<string[]>("ImageEventUrl")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasDefaultValueSql("ARRAY[]::text[]");
+
                     b.Property<string>("MainImageUrl")
                         .IsRequired()
                         .HasColumnType("text");
