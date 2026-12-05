@@ -1,11 +1,21 @@
 using eventsynс.Application.Access;
+using eventsynс.Application.Interfaces.Events;
 using eventsynс.Application.Interfaces.Storage;
 using eventsynс.Domain.Repositories.Interfaces;
 
 namespace eventsynс.Application.Services.Events;
 
-public sealed class ImageService(IEventRepository eventRepository, IEventImageStorage imageStorage)
+public sealed class ImageService : IImageService
 {
+    private readonly IEventRepository eventRepository;
+    private readonly IEventImageStorage imageStorage;
+
+    public ImageService(IEventRepository eventRepository, IEventImageStorage imageStorage)
+    {
+        this.eventRepository = eventRepository;
+        this.imageStorage = imageStorage;
+    }
+
     public async Task<string> AddEventImageAsync(Guid eventId, string imageData, Guid currentUserId)
     {
         var eventDetails = await eventRepository.GetEventByIdAsync(eventId);
