@@ -9,6 +9,7 @@ import "../../wwwroot/css/event.css";
 const loadItems = () => import("./Items");
 const loadActivities = () => import("./Activities");
 const loadBudget = () => import("./Budget");
+const Photos = lazy(() => import("./Photos"));
 const Items = lazy(loadItems);
 const Activities = lazy(loadActivities);
 const Budget = lazy(loadBudget);
@@ -209,11 +210,10 @@ export default function Event({ id, tab }) {
     else if (tab === "items") section = <Items event={event} url={url} path={path} />;
     else if (tab === "activities") section = <Activities event={event} url={url} path={path} />;
     else if (tab === "budget") section = <Budget event={event} url={url} path={path} />;
+    else if (tab === "photos") section = <Photos event={event} url={url} path={path} />;
     else if (tab !== "overview") section = <main className="event-screen event-information">
-        <header><Back to={path} /><h1>{tab === "photos" ? "Фото" : "Поездки"}</h1></header>
-        {tab === "photos" ? (event.imageEventUrls?.length ? <div className="event-photos">
-            {event.imageEventUrls.map((src, index) => <Cover key={`${src}:${index}`} src={src} loading="lazy" alt="Фото события" />)}
-        </div> : <p>Фото пока не добавлены.</p>) : <p>Раздел пока недоступен.</p>}
+        <header><Back to={path} /><h1>Поездки</h1></header>
+        <p>Раздел пока недоступен.</p>
     </main>;
 
     const showOverview = tab === "overview";

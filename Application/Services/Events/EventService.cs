@@ -84,6 +84,12 @@ public class EventService : IEventService
         eventRepository.RemoveEvent(eventDetails);
         await eventRepository.SavedAsync();
         await imageStorage.DeleteCoverAsync(eventId, eventDetails.MainImageUrl);
+
+        foreach (var imageKey in eventDetails.ImageEventUrl)
+        {
+            await imageStorage.DeleteCoverAsync(eventId, imageKey);
+        }
+
         return true;
     }
 
