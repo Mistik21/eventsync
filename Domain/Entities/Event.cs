@@ -17,7 +17,7 @@ public class Event
     public IReadOnlyList<Item> Items { get; private set; } = new List<Item>();
     public IReadOnlyList<Activity> Activities => activities;
     public IReadOnlyList<Car> Cars { get; }
-    public string[] ImageEventUrl { get; }
+    public string[] ImageEventUrl { get; private set; } = [];
     public IReadOnlyList<Cost> Expenses => expenses;
     
     private readonly List<Cost> expenses = new();
@@ -131,10 +131,16 @@ public class Event
 
     public void AddImage(string imageUrl)
     {
+        ImageEventUrl = [.. ImageEventUrl, imageUrl];
     }
 
     public void RemoveImage(string imageUrl)
     {
+        var images = ImageEventUrl.Where(image => image != imageUrl).ToArray();
+        if (images.Length == ImageEventUrl.Length)
+            throw new KeyNotFoundException();
+
+        ImageEventUrl = images;
     }
 
     public void AddParticipant(User user)

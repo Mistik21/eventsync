@@ -60,7 +60,10 @@ public class EventsController : ControllerBase
             result.Participants.Count,
             result.IsOrganizer(currentUserId),
             result.IsParticipant(currentUserId),
-            result.ImageEventUrl?.ToList() ?? [],
+            result.ImageEventUrl
+                .Select(key => imageStorage.GetCoverUrl(result.Id, key))
+                .OfType<string>()
+                .ToList(),
             result.CollectionStatus));
     }
 
