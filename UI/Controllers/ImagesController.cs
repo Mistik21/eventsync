@@ -1,6 +1,8 @@
+using eventsynс.Application.Interfaces.Events;
 using eventsynс.Application.Interfaces.Storage;
-using eventsynс.Application.Services.Events;
 using eventsynс.UI.Auth;
+using eventsynс.UI.DTOs.Requests.Images;
+using eventsynс.UI.DTOs.Responses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,16 +11,25 @@ namespace eventsynс.UI.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/events/{eventId:guid}/images")]
-public sealed class ImagesController(
-    ImageService imageService,
-    IEventImageStorage imageStorage) : ControllerBase
+public sealed class ImagesController : ControllerBase
 {
+    private readonly IImageService imageService;
+    private readonly IEventImageStorage imageStorage;
+
+    public ImagesController(IImageService imageService, IEventImageStorage imageStorage)
+    {
+        this.imageService = imageService;
+        this.imageStorage = imageStorage;
+    }
+
     [HttpPost]
     public async Task<IActionResult> AddImage(Guid eventId, AddImageRequest request)
     {
         var currentUserId = User.GetCurrentUserId();
         var imageKey = await imageService.AddEventImageAsync(eventId, request.ImageData, currentUserId);
-        return Ok(new { ImageKey = imageKey, ImageUrl = imageStorage.GetCoverUrl(eventId, imageKey) });
+        var imageUrl = imageStorage.GetCoverUrl(eventId, imageKey)
+            ?? throw new InvalidOperationException("The uploaded image key is invalid.");
+        return Ok(new EventImageResponse(imageKey, imageUrl));
     }
 
     [HttpDelete]
@@ -29,6 +40,3 @@ public sealed class ImagesController(
         return NoContent();
     }
 }
-
-public sealed record AddImageRequest(string ImageData);
-public sealed record RemoveImageRequest(string ImageKey);
