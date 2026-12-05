@@ -18,20 +18,24 @@ public sealed class ImageService : IImageService
 
     public async Task<string> AddEventImageAsync(Guid eventId, string imageData, Guid currentUserId)
     {
-        var eventDetails = await eventRepository.GetEventByIdAsync(eventId);
-        EventAccess.RequireParticipant(eventDetails, currentUserId);
-        var imageKey = await imageStorage.UploadCoverAsync(eventId, imageData);
-        eventDetails.AddImage(imageKey);
-        await eventRepository.SavedAsync();
+        string imageKey = null!;
+        await eventRepository.SaveEventChangesAsync(eventId, async eventDetails =>
+        {
+            EventAccess.RequireParticipant(eventDetails, currentUserId);
+            imageKey = await imageStorage.UploadCoverAsync(eventId, imageData);
+            eventDetails.AddImage(imageKey);
+        });
         return imageKey;
     }
 
     public async Task RemoveEventImageAsync(Guid eventId, string imageKey, Guid currentUserId)
     {
-        var eventDetails = await eventRepository.GetEventByIdAsync(eventId);
-        EventAccess.RequireParticipant(eventDetails, currentUserId);
-        eventDetails.RemoveImage(imageKey);
-        await eventRepository.SavedAsync();
+        await eventRepository.SaveEventChangesAsync(eventId, eventDetails =>
+        {
+            EventAccess.RequireParticipant(eventDetails, currentUserId);
+            eventDetails.RemoveImage(imageKey);
+            return Task.CompletedTask;
+        });
         await imageStorage.DeleteCoverAsync(eventId, imageKey);
     }
 }
