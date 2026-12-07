@@ -1,0 +1,94 @@
+.activities-screen.drives-screen, .activities-dialog.drives-dialog {
+    --activities-accent: #8043ee;
+    --activities-ink: #6930c8;
+    --activities-tint: #f0eafd;
+}
+
+.drives-screen .activities-header { margin-bottom: 20px; }
+.drives-screen .activities-back { border-color: #e9e1fa; border-radius: 50%; background: #fff; }
+.drives-screen .activities-empty { padding-bottom: 54px; }
+
+.drives-screen .activities-primary,
+.drives-screen .activity-card-membership,
+.drives-dialog .activities-primary,
+.drives-dialog .activity-stepper button,
+.drives-dialog .activity-membership-confirm {
+    color: #fff;
+    background: var(--activities-accent);
+}
+
+.drives-screen .activities-add:hover,
+.drives-screen .activity-card-membership:not([data-joined="true"]):hover:not(:disabled),
+.drives-dialog .activities-primary:hover:not(:disabled),
+.drives-dialog .activity-membership-confirm:hover:not(:disabled) {
+    background: #7032db;
+}
+
+.drives-screen .activity-card { gap: 12px; }
+.drives-screen .activity-card:hover { border-color: #e2d4fb; }
+.drives-screen .activity-card-open { gap: 12px; }
+.drives-screen .activity-card-membership { font-size: 13px; }
+
+.drive-card-heading, .drive-card-seats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.drive-card-heading { font-size: 16px; }
+.drive-card-seats { color: #344054; font-size: 13px; }
+
+.drive-badge {
+    flex-shrink: 0;
+    padding: 5px 8px;
+    border-radius: 8px;
+    color: var(--activities-ink);
+    background: var(--activities-tint);
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.drive-badge[data-full="true"] { color: #475569; background: #eef0f4; }
+.drive-driver, .drive-location { display: flex; align-items: center; gap: 8px; }
+.drive-driver strong, .drive-location strong { min-width: 0; overflow-wrap: anywhere; }
+.drive-driver strong { font-size: 13px; }
+
+.drive-avatar {
+    display: grid;
+    flex: 0 0 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--activities-ink);
+    background: var(--activities-tint);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.drive-location {
+    align-items: flex-start;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--activities-tint);
+}
+
+.drive-location svg { flex: 0 0 18px; width: 18px; height: 18px; color: var(--activities-ink); }
+.drive-location span { display: grid; min-width: 0; gap: 4px; }
+.drive-location strong { font-size: 14px; }
+.drive-location time { color: #475569; font-size: 12px; }
+
+.drives-dialog .activity-detail-times { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.drives-dialog .activity-detail-times dt { margin-bottom: 6px; font-size: 14px; }
+.drives-dialog .activity-details { gap: 20px; padding-bottom: 22px; }
+.drive-passengers h3 { font-size: 14px; }
+.drive-passengers ul {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    list-style: none;
+}
+.drives-dialog .activity-membership-confirm { border-color: var(--activities-accent); }

@@ -11,4 +11,7 @@ public record class CarResponse(
     DateTime DepartureTime,
     int PassengersCount,
     bool IsPassenger
-);
+)
+{
+    public object[] Passengers { get; init; } = [];
+}
