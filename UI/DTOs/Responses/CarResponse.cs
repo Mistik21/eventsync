@@ -8,6 +8,10 @@ public record class CarResponse(
     int MaxNumberSeats,
     int AvailableSeats,
     LocationResponse LocationEnd,
+    DateTime DepartureTime,
     int PassengersCount,
     bool IsPassenger
-);
+)
+{
+    public object[] Passengers { get; init; } = [];
+}
