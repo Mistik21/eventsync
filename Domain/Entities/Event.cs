@@ -16,12 +16,13 @@ public class Event
     public Guid Organizer { get; }
     public IReadOnlyList<Item> Items { get; private set; } = new List<Item>();
     public IReadOnlyList<Activity> Activities => activities;
-    public IReadOnlyList<Car> Cars { get; }
+    public IReadOnlyList<Car> Cars => cars;
     public string[] ImageEventUrl { get; private set; } = [];
     public IReadOnlyList<Cost> Expenses => expenses;
     
     private readonly List<Cost> expenses = new();
     private readonly List<Activity> activities = new();
+    private readonly List<Car> cars = new();
 
     public Event(
         Guid id,
@@ -194,10 +195,22 @@ public class Event
 
     public void AddCar(Car car)
     {
+        cars.Add(car);
     }
 
     public void RemoveCar(Guid carId)
     {
+        cars.RemoveAll(car => car.Id == carId);
+    }
+
+    public bool IsDriver(Guid userId)
+    {
+        return cars.Any(car => car.IsDriver(userId));
+    }
+    
+    public bool IsPassenger(Guid userId)
+    {
+        return cars.Any(car => car.IsPassenger(userId));
     }
 
     public bool IsOrganizer(Guid userId)
@@ -228,6 +241,11 @@ public class Event
     public Activity GetRequiredActivity(Guid activityId)
     {
         return Activities.SingleOrDefault(activity => activity.Id == activityId) ?? throw new KeyNotFoundException();
+    }
+
+    public Car GetRequiredCar(Guid carId)
+    {
+        return Cars.SingleOrDefault(car => car.Id == carId) ?? throw new KeyNotFoundException();
     }
 
     public void AddSupplementalDebts()

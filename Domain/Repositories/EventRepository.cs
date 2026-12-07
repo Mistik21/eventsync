@@ -36,13 +36,14 @@ public class EventRepository : IEventRepository
     
     public async Task<Event> GetEventByIdAsync(Guid eventId)
     {
-        
         var result = await db.Events
             .Include(e => e.Participants)
             .Include(e => e.Expenses)
             .Include(e => e.Items)
             .Include(e => e.Activities)
             .ThenInclude(activity => activity.Participants)
+            .Include(e => e.Cars)
+            .ThenInclude(car => car.Passengers)
             .AsSplitQuery()
             .SingleOrDefaultAsync(e => e.Id == eventId);
         return result ?? throw new KeyNotFoundException();
@@ -76,6 +77,11 @@ public class EventRepository : IEventRepository
     public void RemoveItem(Item item)
     {
         db.Items.Remove(item);
+    }
+    
+    public void RemoveCar(Car car)
+    {
+        db.Cars.Remove(car);
     }
 
     public void RemoveCost(Cost cost)
