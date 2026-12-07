@@ -8,6 +8,7 @@ internal sealed class InMemoryEventRepository(params Event[] events) : IEventRep
     public List<Event> Events { get; } = [.. events];
     public List<Activity> RemovedActivities { get; } = [];
     public List<Item> RemovedItems { get; } = [];
+    public List<Car> RemovedCars { get; } = [];
     public List<Cost> RemovedCosts { get; } = [];
     public List<Guid> EventChangeRequests { get; } = [];
     public int SaveCount { get; private set; }
@@ -31,6 +32,8 @@ internal sealed class InMemoryEventRepository(params Event[] events) : IEventRep
     public void RemoveActivity(Activity activity) => RemovedActivities.Add(activity);
 
     public void RemoveItem(Item item) => RemovedItems.Add(item);
+    
+    public void RemoveCar(Car car) => RemovedCars.Add(car);
 
     public void RemoveCost(Cost cost) => RemovedCosts.Add(cost);
 

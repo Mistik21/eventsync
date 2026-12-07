@@ -8,14 +8,14 @@ namespace eventsynс.Application.Interfaces.Events;
 public interface ICarService
 {
     Task<List<Car>> GetCarsAsync(Guid eventId, Guid currentUserId);
-    Task<Car> GetCarAsync(Guid carId, Guid currentUserId);
+    Task<Car> GetCarAsync(Guid eventId, Guid carId, Guid currentUserId);
 
     Task<Guid> CreateCarAsync(Guid eventId, CarCreationModel data, Guid currentUserId);
 
-    Task UpdateCarAsync(Guid carId, CarUpdateModel data, Guid currentUserId);
+    Task UpdateCarAsync(Guid eventId, Guid carId, CarUpdateModel data, Guid currentUserId);
 
-    Task DeleteCarAsync(Guid carId, Guid currentUserId);
+    Task DeleteCarAsync(Guid eventId, Guid carId, Guid currentUserId);
 
-    Task JoinCarAsync(Guid carId, Guid currentUserId);
-    Task LeaveCarAsync(Guid carId, Guid currentUserId);
+    Task JoinCarAsync(Guid eventId, Guid carId, Guid currentUserId);
+    Task LeaveCarAsync(Guid eventId, Guid carId, Guid currentUserId);
 }
