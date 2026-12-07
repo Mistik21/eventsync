@@ -15,4 +15,5 @@ public interface IEventRepository
     void RemoveCost(Cost cost);
     void RemoveActivity(Activity activity);
     void RemoveItem(Item item);
+    void RemoveCar(Car car);
 }
