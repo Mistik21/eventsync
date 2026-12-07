@@ -1,6 +1,7 @@
 using eventsynс.Application.Interfaces.Events;
 using eventsynс.Application.Models.Car;
 using eventsynс.Domain.Entities;
+using eventsynс.Domain.Repositories.Interfaces;
 using eventsynс.UI.Auth;
 using eventsynс.UI.DTOs.Requests.Cars;
 using eventsynс.UI.DTOs.Responses;
@@ -15,54 +16,36 @@ namespace eventsynс.UI.Controllers;
 public class CarsController : ControllerBase
 {
     private readonly ICarService carService;
+    private readonly IUserRepository userRepository;
 
-    public CarsController(ICarService carService)
+    public CarsController(ICarService carService, IUserRepository userRepository)
     {
         this.carService = carService;
+        this.userRepository = userRepository;
     }
     
     [HttpGet]
-    public async Task<IActionResult> GetCars(Guid eventId)
+    public async Task<ActionResult<CarResponse[]>> GetCars(Guid eventId)
     {
         var currentUserId = User.GetCurrentUserId();
-        
-        var result = await carService.GetCarsAsync(eventId, currentUserId);
-        return Ok(result.Select(car => new
+
+        var cars = await carService.GetCarsAsync(eventId, currentUserId);
+        var responses = new List<CarResponse>(cars.Count);
+        foreach (var car in cars)
         {
-            car.Id,
-            car.Driver,
-            car.MaxNumberSeats,
-            car.Description,
-            car.DepartureTime,
-            LocationEnd = new LocationResponse(car.LocationEnd.Address, car.LocationEnd.Coordinates),
-            Passengers = car.Passengers.Select(user => new { user.Id, user.Name }),
-            car.OccupiedSeats,
-            car.AvailableSeats,
-            IsDriver = car.IsDriver(currentUserId),
-            IsPassenger = car.IsPassenger(currentUserId)
-        }));
+            responses.Add(await ToResponseAsync(car, currentUserId));
+        }
+
+        return Ok(responses.ToArray());
     }
 
     [HttpGet("{carId:guid}")]
-    public async Task<IActionResult> GetCar(Guid eventId, Guid carId)
+    public async Task<ActionResult<CarResponse>> GetCar(Guid eventId, Guid carId)
     {
         var currentUserId = User.GetCurrentUserId();
-        
+
         var car = await carService.GetCarAsync(eventId, carId, currentUserId);
-        return Ok(new
-        {
-            car.Id,
-            car.Driver,
-            car.MaxNumberSeats,
-            car.Description,
-            car.DepartureTime,
-            LocationEnd = new LocationResponse(car.LocationEnd.Address, car.LocationEnd.Coordinates),
-            Passengers = car.Passengers.Select(user => new { user.Id, user.Name }),
-            car.OccupiedSeats,
-            car.AvailableSeats,
-            IsDriver = car.IsDriver(currentUserId),
-            IsPassenger = car.IsPassenger(currentUserId)
-        });
+        return Ok(await ToResponseAsync(car, currentUserId));
     }
 
     [HttpPost]
@@ -126,5 +109,25 @@ public class CarsController : ControllerBase
         
         await carService.LeaveCarAsync(eventId, carId, currentUserId);
         return Ok();
+    }
+
+    private async Task<CarResponse> ToResponseAsync(Car car, Guid currentUserId)
+    {
+        var driver = await userRepository.GetByIdAsync(car.Driver);
+
+        return new CarResponse(
+            car.Id,
+            car.Driver,
+            driver.Name,
+            car.Description,
+            car.MaxNumberSeats,
+            car.AvailableSeats,
+            new LocationResponse(car.LocationEnd.Address, car.LocationEnd.Coordinates),
+            car.DepartureTime,
+            car.Passengers.Count,
+            car.IsPassenger(currentUserId))
+        {
+            Passengers = car.Passengers.Select(passenger => new { passenger.Id, passenger.Name }).ToArray()
+        };
     }
 }

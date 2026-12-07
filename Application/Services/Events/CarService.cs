@@ -88,11 +88,11 @@ public class CarService : ICarService
         return eventRepository.SaveEventChangesAsync(eventId, async eventDetails =>
         {
             EventAccess.RequireParticipant(eventDetails, currentUserId);
-            var user = await userRepository.GetByIdAsync(currentUserId);
+            var car = eventDetails.GetRequiredCar(carId);
             if (eventDetails.IsPassenger(currentUserId) || eventDetails.IsDriver(currentUserId))
                 throw DomainConflict.CreateException();
-                
-            var car = eventDetails.GetRequiredCar(carId);
+
+            var user = await userRepository.GetByIdAsync(currentUserId);
             car.AddPassenger(user);
         });
     }

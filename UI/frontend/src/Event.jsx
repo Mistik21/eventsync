@@ -13,6 +13,7 @@ const Photos = lazy(() => import("./Photos"));
 const Items = lazy(loadItems);
 const Activities = lazy(loadActivities);
 const Budget = lazy(loadBudget);
+const Drives = lazy(() => import("./Drives"));
 const countFormat = new Intl.PluralRules("ru-RU");
 const labels = { one: "участник", few: "участника", many: "участников" };
 
@@ -209,6 +210,7 @@ export default function Event({ id, tab }) {
     if (tab === "information") section = <Information event={event} url={url} path={path} />;
     else if (tab === "items") section = <Items event={event} url={url} path={path} />;
     else if (tab === "activities") section = <Activities event={event} url={url} path={path} />;
+    else if (tab === "drives") section = <Drives event={event} url={url} path={path} />;
     else if (tab === "budget") section = <Budget event={event} url={url} path={path} />;
     else if (tab === "photos") section = <Photos event={event} url={url} path={path} />;
     else if (tab !== "overview") section = <main className="event-screen event-information">
