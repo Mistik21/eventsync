@@ -8,6 +8,7 @@
 *.user
 *.suo
 
+/.config/
 /appsettings.Development.json
 /appsettings.Local.json
 .env

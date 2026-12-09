@@ -23,7 +23,7 @@ public class TelegramNotificationService : ITelegramNotificationService
         var relayUrl = configuration["Telegram:RelayUrl"]?.Trim();
         var relaySecret = configuration["Telegram:RelaySecret"]?.Trim();
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, relayUrl)
+         using var request = new HttpRequestMessage(HttpMethod.Post, relayUrl)
         {
             Content = JsonContent.Create(new { chatId = telegramId, text = message })
         };
