@@ -111,7 +111,11 @@ public class EventService : IEventService
 
     public Task LeaveEventAsync(Guid eventId, Guid currentUserId)
     {
-        throw new NotImplementedException();
+        return eventRepository.SaveEventChangesAsync(eventId, eventDetails =>
+        {
+            LeaveOrRemoveParticipant(eventDetails, currentUserId);
+            return Task.CompletedTask;
+        });
     }
 
     public async Task<List<User>> GetParticipantsAsync(Guid eventId, Guid currentUserId)
@@ -122,7 +126,12 @@ public class EventService : IEventService
 
     public Task RemoveParticipantAsync(Guid eventId, Guid userId, Guid currentUserId)
     {
-        throw new NotImplementedException();
+        return eventRepository.SaveEventChangesAsync(eventId, eventDetails =>
+        {
+            EventAccess.RequireOrganizer(eventDetails, currentUserId);
+            LeaveOrRemoveParticipant(eventDetails, userId);
+            return Task.CompletedTask;
+        });
     }
 
     public Task PayMyDebtAsync(Guid eventId, Guid currentUserId, int amount)
@@ -153,5 +162,35 @@ public class EventService : IEventService
             eventDetails.AddSupplementalDebts();
             return Task.CompletedTask;
         });
+    }
+    
+    private void LeaveOrRemoveParticipant(Event eventDetails, Guid userId)
+    {
+        eventDetails.RemoveParticipant(userId);
+            
+        foreach (var car in eventDetails.Cars.ToList())
+        {
+            if (car.IsDriver(userId))
+            {
+                eventDetails.RemoveCar(car.Id);
+                eventRepository.RemoveCar(car);
+            }
+            else if (car.IsPassenger(userId))
+                car.RemovePassenger(userId);
+        }
+
+        foreach (var act in eventDetails.Activities.ToList())
+        {
+            if (act.IsCreator(userId))
+            {
+                eventDetails.RemoveActivity(act.Id);
+                eventRepository.RemoveActivity(act);
+            }
+            else if (act.IsParticipant(userId))
+                act.RemoveParticipant(userId);
+        }
+
+        foreach (var item in eventDetails.Items.Where(item => item.IsResponsible(userId)))
+            item.UnassignTo();
     }
 }
