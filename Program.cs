@@ -1,4 +1,3 @@
-using System.Security.Authentication;
 using eventsynс.Application.Interfaces.Auth;
 using eventsynс.Application.Interfaces.Events;
 using eventsynс.Application.Interfaces.Notifications;
@@ -13,6 +12,7 @@ using eventsynс.Domain;
 using eventsynс.Domain.Repositories;
 using eventsynс.Domain.Repositories.Interfaces;
 using eventsynс.UI.Auth;
+using eventsynс.UI.ExceptionHandling;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
@@ -82,6 +82,7 @@ builder.Services.AddAuthentication(authenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 builder.Services.AddOpenApi();
 
@@ -90,11 +91,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 
-app.UseExceptionHandler(new ExceptionHandlerOptions
-{
-    StatusCodeSelector = GetExceptionStatusCode,
-    AllowStatusCode404Response = true
-});
+app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 
@@ -115,15 +112,3 @@ app.UseAuthorization();
 app.MapControllers().RequireAuthorization();
 
 app.Run();
-
-static int GetExceptionStatusCode(Exception exception) => exception switch
-{
-    BadHttpRequestException badRequest => badRequest.StatusCode,
-    ArgumentOutOfRangeException => StatusCodes.Status400BadRequest,
-    InvalidCredentialException => StatusCodes.Status401Unauthorized,
-    UnauthorizedAccessException => StatusCodes.Status403Forbidden,
-    KeyNotFoundException => StatusCodes.Status404NotFound,
-    DbUpdateConcurrencyException => StatusCodes.Status409Conflict,
-    InvalidOperationException invalidOperation when DomainConflict.IsConflict(invalidOperation) => StatusCodes.Status409Conflict,
-    _ => StatusCodes.Status500InternalServerError
-};
