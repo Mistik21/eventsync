@@ -22,6 +22,33 @@ public sealed class GlobalExceptionHandler(
                 "Bad request",
                 badRequest.Message,
                 "bad_request"),
+            NotImplementedException => (
+                StatusCodes.Status501NotImplemented,
+                "Not implemented",
+                "This operation is not implemented.",
+                "not_implemented"),
+            NotSupportedException => (
+                StatusCodes.Status501NotImplemented,
+                "Not implemented",
+                "This operation is not supported.",
+                "not_supported"),
+            TaskCanceledException or TimeoutException => (
+                StatusCodes.Status504GatewayTimeout,
+                "Gateway timeout",
+                "The operation timed out.",
+                "gateway_timeout"),
+            HttpRequestException => (
+                StatusCodes.Status502BadGateway,
+                "Bad gateway",
+                "A dependent service returned an error.",
+                "bad_gateway"),
+            AggregateException aggregate
+                when aggregate.InnerExceptions.Any(error =>
+                    error is HttpRequestException or TaskCanceledException or TimeoutException) => (
+                        StatusCodes.Status502BadGateway,
+                        "Bad gateway",
+                        "One or more dependent service requests failed.",
+                        "bad_gateway"),
             ArgumentOutOfRangeException argumentOutOfRange => (
                 StatusCodes.Status400BadRequest,
                 "Invalid argument",

@@ -123,6 +123,34 @@ public class GlobalExceptionHandlerTests
         ];
         yield return
         [
+            new NotImplementedException(),
+            StatusCodes.Status501NotImplemented,
+            "Not implemented",
+            "not_implemented"
+        ];
+        yield return
+        [
+            new HttpRequestException(),
+            StatusCodes.Status502BadGateway,
+            "Bad gateway",
+            "bad_gateway"
+        ];
+        yield return
+        [
+            new TaskCanceledException(),
+            StatusCodes.Status504GatewayTimeout,
+            "Gateway timeout",
+            "gateway_timeout"
+        ];
+        yield return
+        [
+            new AggregateException(new HttpRequestException()),
+            StatusCodes.Status502BadGateway,
+            "Bad gateway",
+            "bad_gateway"
+        ];
+        yield return
+        [
             CreateDomainConflict(),
             StatusCodes.Status409Conflict,
             "Conflict",
