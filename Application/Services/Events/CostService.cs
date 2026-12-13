@@ -50,8 +50,7 @@ public class CostService : ICostService
         return eventRepository.SaveEventChangesAsync(eventId, eventDetails =>
         {
             EventAccess.RequireOrganizer(eventDetails, currentUserId);
-            if (eventDetails.EventStartTime <= DateTime.UtcNow)
-                throw DomainConflict.CreateException();
+            if (eventDetails.EventStartTime <= DateTime.UtcNow) throw new InvalidOperationException();
             var cost = eventDetails.GetRequiredCost(costId);
             cost.ChangeAmount(data.Amount);
             return Task.CompletedTask;
