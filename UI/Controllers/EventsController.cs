@@ -140,7 +140,12 @@ public class EventsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/leave")]
-    public IActionResult LeaveEvent(Guid id) => NoContent();
+    public async Task<IActionResult> LeaveEvent(Guid id)
+    {
+        var currentUserId = User.GetCurrentUserId();
+        await eventService.LeaveEventAsync(id, currentUserId);
+        return Ok();
+    }
 
     [HttpGet("{eventId:guid}/participants")]
     public async Task<IActionResult> GetParticipants(Guid eventId)
@@ -151,8 +156,12 @@ public class EventsController : ControllerBase
     }
 
     [HttpDelete("{eventId:guid}/participants/{userId:guid}")]
-    public IActionResult RemoveParticipant(Guid eventId, Guid userId)
-        => NoContent();
+    public async Task<IActionResult> RemoveParticipant(Guid eventId, Guid userId)
+    {
+        var currentUserId = User.GetCurrentUserId();
+        await eventService.RemoveParticipantAsync(eventId, userId, currentUserId);
+        return Ok();
+    }
 
     [HttpPost("{eventId:guid}/pay-debt")]
     public async Task<IActionResult> PayDebt(PayDebtRequests data, Guid eventId)

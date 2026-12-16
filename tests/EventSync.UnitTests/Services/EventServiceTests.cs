@@ -175,8 +175,116 @@ public class EventServiceTests
         await service.JoinEventAsync(meetup.Id, attendee.Id);
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.JoinEventAsync(meetup.Id, attendee.Id));
 
-        Assert.Equal(new[] { organizer, attendee }, meetup.Participants);
+        Assert.Equal([organizer, attendee], meetup.Participants);
         Assert.Equal(1, events.SaveCount);
+    }
+    
+    [Fact]
+    public async Task LeaveEvent_RemovesParticipantFromDependencies()
+    {
+        var service = CreateService();
+        var meetup = AddEvent(attendee);
+
+        var car = new Car(Guid.NewGuid(), organizer.Id, 2, "",
+            TestData.EventStart, new Location("Park", "56.84,60.61"));
+
+        car.AddPassenger(attendee);
+        meetup.AddCar(car);
+
+        var activity = TestData.CreateActivity(organizer, TestData.EventStart);
+        activity.AddParticipant(attendee);
+        meetup.AddActivity(activity);
+
+        var item = new Item(Guid.NewGuid(), "Water", "", 1, null);
+        item.AssignTo(attendee.Id);
+        meetup.AddItem(item);
+
+        meetup.AddImage("photo.jpg");
+
+        await service.LeaveEventAsync(meetup.Id, attendee.Id);
+
+        Assert.False(meetup.IsParticipant(attendee.Id));
+        Assert.False(car.IsPassenger(attendee.Id));
+        Assert.False(activity.IsParticipant(attendee.Id));
+        Assert.Null(item.ResponsibleID);
+
+        Assert.Single(meetup.Cars);
+        Assert.Single(meetup.Activities);
+        Assert.Single(meetup.Items);
+        Assert.Contains("photo.jpg", meetup.ImageEventUrl);
+        Assert.Equal(1, events.SaveCount);
+    }
+    
+    [Fact]
+    public async Task LeaveEvent_RejectsOrganizer()
+    {
+        var service = CreateService();
+        var meetup = AddEvent(attendee);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.LeaveEventAsync(meetup.Id, organizer.Id));
+
+        Assert.True(meetup.IsParticipant(organizer.Id));
+        Assert.Equal(0, events.SaveCount);
+    }
+    
+    [Fact]
+    public async Task LeaveEvent_RejectsOpenCollection()
+    {
+        var service = CreateService();
+        var meetup = AddEvent(attendee);
+
+        meetup.OpenCollection();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.LeaveEventAsync(meetup.Id, attendee.Id));
+
+        Assert.True(meetup.IsParticipant(attendee.Id));
+        Assert.Equal(0, events.SaveCount);
+    }
+    
+    [Fact]
+    public async Task RemoveParticipant_DeletesCreatedCarsAndActivities()
+    {
+        var service = CreateService();
+        var meetup = AddEvent(attendee);
+
+        var car = new Car(Guid.NewGuid(), attendee.Id, 2, "",
+            TestData.EventStart, new Location("Park", "56.84,60.61"));
+
+        meetup.AddCar(car);
+
+        var activity = TestData.CreateActivity(attendee, TestData.EventStart);
+        activity.AddParticipant(attendee);
+        meetup.AddActivity(activity);
+
+        await service.RemoveParticipantAsync(
+            meetup.Id, attendee.Id, organizer.Id);
+
+        Assert.False(meetup.IsParticipant(attendee.Id));
+        Assert.True(meetup.IsParticipant(organizer.Id));
+
+        Assert.Empty(meetup.Cars);
+        Assert.Empty(meetup.Activities);
+
+        Assert.Contains(car, events.RemovedCars);
+        Assert.Contains(activity, events.RemovedActivities);
+        Assert.Equal(1, events.SaveCount);
+    }
+    
+    [Fact]
+    public async Task RemoveParticipant_RejectsNonOrganizer()
+    {
+        var service = CreateService();
+        var other = TestData.CreateUser(3);
+        var meetup = AddEvent(attendee, other);
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(
+            () => service.RemoveParticipantAsync(
+                meetup.Id, other.Id, attendee.Id));
+
+        Assert.True(meetup.IsParticipant(other.Id));
+        Assert.Equal(0, events.SaveCount);
     }
 
     [Fact]

@@ -159,6 +159,10 @@ public class Event
 
     public void RemoveParticipant(Guid userId)
     {
+        if (!IsParticipant(userId) || IsOpenCollection() || IsOrganizer(userId)) 
+            throw DomainConflict.CreateException();
+        
+        Participants = Participants.Where(user => user.Id != userId).ToList();
     }
 
     public bool IsParticipant(Guid userId)
