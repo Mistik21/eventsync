@@ -58,6 +58,7 @@ export function Modal({ className, title, children, onClose, busy = false }) {
 }
 
 const actionDialogStyles = {
+    event: { status: "event-delete-status", cancel: "event-dialog-action", danger: "event-dialog-action event-delete-confirm" },
     items: { close: "items-close", fields: "items-fields", status: "items-status", actions: "item-details-actions", submit: "items-primary", cancel: "item-details-button", confirm: "item-details-button", danger: "item-details-button item-delete" },
     activities: { close: "activities-close", fields: "activity-fields", status: "activities-status", actions: "activity-actions", submit: "activities-primary", cancel: "activity-action", confirm: "activity-action activity-membership-confirm", danger: "activity-action activity-danger" },
     budget: { close: "budget-close-cost", fields: "budget-fields", status: "budget-status", actions: "budget-cost-actions", submit: "budget-button", cancel: "budget-button budget-button-secondary", confirm: "budget-button", danger: "budget-button budget-button-danger" },

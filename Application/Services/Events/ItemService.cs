@@ -59,13 +59,15 @@ public class ItemService : IItemService
         await eventRepository.SavedAsync();
     }
 
-    public async Task AssignItemAsync(Guid eventId, Guid itemId, Guid currentUserId)
+    public Task AssignItemAsync(Guid eventId, Guid itemId, Guid currentUserId)
     {
-        var eventDetails = await eventRepository.GetEventByIdAsync(eventId);
-        EventAccess.RequireParticipant(eventDetails, currentUserId);
-        var item = eventDetails.GetRequiredItem(itemId);
-        item.AssignTo(currentUserId);
-        await eventRepository.SavedAsync();
+        return eventRepository.SaveEventChangesAsync(eventId, eventDetails =>
+        {
+            EventAccess.RequireParticipant(eventDetails, currentUserId);
+            var item = eventDetails.GetRequiredItem(itemId);
+            item.AssignTo(currentUserId);
+            return Task.CompletedTask;
+        });
     }
 
     public async Task UnassignItemAsync(Guid eventId, Guid itemId, Guid currentUserId)

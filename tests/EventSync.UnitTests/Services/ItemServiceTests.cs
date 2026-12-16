@@ -71,6 +71,7 @@ public class ItemServiceTests
         var item = AddItem();
 
         await service.AssignItemAsync(meetup.Id, item.Id, attendee.Id);
+        Assert.Equal(meetup.Id, Assert.Single(events.EventChangeRequests));
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.AssignItemAsync(meetup.Id, item.Id, organizer.Id));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.UnassignItemAsync(meetup.Id, item.Id, organizer.Id));
 

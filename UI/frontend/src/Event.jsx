@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { changeCached, eventApi, eventsUrl, expire, message, profileUrl, refresh, useResource, write } from "./api";
+import { changeCached, eventApi, eventsUrl, expire, profileUrl, refresh, useResource, write } from "./api";
 import { eventPath, Link, useNavigation } from "./navigation";
-import { Back, Cover, dateTime, Loading, Modal, ResourceStatus, useAddress } from "./ui";
+import { ActionDialog, Back, Cover, dateTime, Loading, Modal, ResourceStatus, useAddress } from "./ui";
 import { loadMapGl, parseCoordinates } from "./two-gis.js";
 import { getInitials } from "./current-user.js";
 import "../../wwwroot/css/event.css";
@@ -39,8 +39,15 @@ function EventMap({ coordinates, visible = true }) {
     return parseCoordinates(coordinates) && <div ref={host} className="event-map" hidden={unsupported} aria-label="Место встречи на карте" />;
 }
 
+function clearMembershipData(url) {
+    for (const section of ["participants", "items", "activities", "cars"]) {
+        changeCached(`${url}/${section}`, () => undefined);
+    }
+}
+
 function Information({ event, url, path }) {
     const [inviteOpen, setInviteOpen] = useState(false);
+    const [personToRemove, setPersonToRemove] = useState(null);
     const participants = useResource(`${url}/participants`);
     const viewer = useResource(event.isOrganizer ? null : profileUrl).data?.id ?? (event.isOrganizer ? event.organizerId : null);
     const address = useAddress(event.eventLocation);
@@ -51,6 +58,12 @@ function Information({ event, url, path }) {
         day.setDate(day.getDate() - weekday + index);
         return { day, selected: index === weekday };
     }) : [];
+
+    async function removeParticipant() {
+        await write(`${url}/participants/${encodeURIComponent(personToRemove.id)}`, "DELETE");
+        clearMembershipData(url);
+        await Promise.all([refresh(url, true), refresh(`${url}/participants`, true)]);
+    }
 
     return <main className="event-screen event-information">
         <header><Back to={path} /><h1>Информация</h1></header>
@@ -77,7 +90,12 @@ function Information({ event, url, path }) {
                     <span>{person.name}{person.id === viewer ? " · Вы" : ""}</span>
                     {person.id === event.organizerId && <small>Организатор</small>}
                 </div>
+                {event.isOrganizer && person.id !== event.organizerId && event.collectionStatus === 0 &&
+                    <button type="button" aria-label={`Исключить участника ${person.name}`} onClick={() => setPersonToRemove(person)}>Исключить</button>}
             </li>)}</ul>}
+            {personToRemove && <ActionDialog className="event-dialog" title={`Исключить участника «${personToRemove.name}»?`}
+                submitText="Исключить" fallback="Не удалось исключить участника." danger
+                close={() => setPersonToRemove(null)} submit={removeParticipant} />}
             {participants.data?.length === 0 && <p>Участников пока нет.</p>}
             {event.collectionStatus === 0 && <>
                 <button type="button" className="event-invite-button" onClick={() => setInviteOpen(true)}>Пригласить участников</button>
@@ -114,28 +132,21 @@ function Invite({ event, close }) {
 
 function Overview({ event, url, path, visible }) {
     const { navigate } = useNavigation();
-    const [deleteOpen, setDeleteOpen] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-    const [error, setError] = useState("");
+    const [confirmOpen, setConfirmOpen] = useState(false);
     const address = useAddress(event.eventLocation);
     const count = event.participantsCount;
-    const close = () => setDeleteOpen(false);
-    useEffect(() => { if (!visible) setDeleteOpen(false); }, [visible]);
+    const action = event.isOrganizer ? "Удалить событие" : "Покинуть событие";
+    const leaveBlocked = !event.isOrganizer && event.collectionStatus === 1;
+    useEffect(() => { if (!visible) setConfirmOpen(false); }, [visible]);
 
-    async function deleteEvent() {
-        setDeleting(true);
-        setError("");
-        try {
-            await write(url, "DELETE");
-            changeCached(eventsUrl, events => events?.filter(item => item.id !== event.id));
-            expire(profileUrl);
-            navigate("/", { replace: true });
-            changeCached(url, () => undefined);
-        } catch (error) {
-            setError(message(error, "Не удалось удалить событие."));
-        } finally {
-            setDeleting(false);
-        }
+    async function confirmAction() {
+        if (event.isOrganizer) await write(url, "DELETE");
+        else await write(`${url}/leave`, "POST");
+        changeCached(eventsUrl, events => events?.filter(item => item.id !== event.id));
+        expire(profileUrl);
+        navigate("/", { replace: true });
+        changeCached(url, () => undefined);
+        clearMembershipData(url);
     }
 
     return <main className="event-screen" hidden={!visible}>
@@ -162,14 +173,12 @@ function Overview({ event, url, path, visible }) {
             <Link data-section="items" to={`${path}/items`}><span aria-hidden="true">✓</span>Чек-лист</Link>
             <Link data-section="photos" to={`${path}#photos`}><span aria-hidden="true">▧</span>Фото</Link>
         </nav>
-        <button type="button" className="event-membership-action" disabled={!event.isOrganizer} onClick={() => { setError(""); setDeleteOpen(true); }}>{event.isOrganizer ? "Удалить событие" : "Покинуть событие"}</button>
-        {!event.isOrganizer && <p className="event-membership-hint">Действие пока недоступно.</p>}
-        {deleteOpen && <Modal className="event-dialog" title="Удалить событие?" onClose={close} busy={deleting}>
-            <h2>Удалить событие?</h2><p>Событие «{event.title}» будет удалено.</p>
-            {error && <p className="event-delete-status" role="alert">{error}</p>}
-            <button type="button" className="event-dialog-action" disabled={deleting} onClick={close}>Отмена</button>
-            <button type="button" className="event-dialog-action event-delete-confirm" disabled={deleting} onClick={deleteEvent}>{deleting ? "Удаляем…" : "Удалить"}</button>
-        </Modal>}
+        <button type="button" className="event-membership-action" disabled={leaveBlocked} onClick={() => setConfirmOpen(true)}>{action}</button>
+        {leaveBlocked && <p className="event-membership-hint">Покинуть событие можно только до открытия сбора денег.</p>}
+        {confirmOpen && <ActionDialog className="event-dialog" title={`${action} «${event.title}»?`}
+            submitText={event.isOrganizer ? "Удалить" : "Покинуть"} danger
+            fallback={event.isOrganizer ? "Не удалось удалить событие." : "Не удалось покинуть событие."}
+            close={() => setConfirmOpen(false)} submit={confirmAction} />}
     </main>;
 }
 
