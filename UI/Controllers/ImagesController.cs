@@ -1,6 +1,6 @@
 using eventsynс.Application.Interfaces.Events;
 using eventsynс.Application.Interfaces.Storage;
-using eventsynс.UI.Auth;
+using eventsynс.UI.Auth.Extensions;
 using eventsynс.UI.DTOs.Requests.Images;
 using eventsynс.UI.DTOs.Responses;
 using Microsoft.AspNetCore.Authorization;

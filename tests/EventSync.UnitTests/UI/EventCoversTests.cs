@@ -3,7 +3,7 @@ using System.Text.Json;
 using Amazon.S3;
 using Amazon.S3.Model;
 using eventsynс.Application.Services.Events;
-using eventsynс.Application.Services.Storage;
+using eventsynс.Integrations.S3;
 using eventsynс.UI.Controllers;
 using eventsynс.UI.DTOs.Responses;
 using EventSync.UnitTests.TestSupport;

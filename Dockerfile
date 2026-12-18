@@ -29,7 +29,6 @@ WORKDIR /app
 COPY --from=build /app/publish .
 COPY --from=build /src/UI/wwwroot /app/UI/wwwroot
 COPY --from=frontend /src/UI/wwwroot/react /app/UI/wwwroot/react
-ENV PORT=8080
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080
 
 EXPOSE 8080

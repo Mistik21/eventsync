@@ -1,6 +1,6 @@
 using eventsynс.Application.Interfaces.Events;
 using eventsynс.Application.Interfaces.Storage;
-using eventsynс.UI.Auth;
+using eventsynс.UI.Auth.Extensions;
 using eventsynс.Application.Models.Event;
 using eventsynс.Domain.Entities;
 using eventsynс.UI.DTOs.Requests.Costs;

@@ -1,6 +1,6 @@
 using eventsynс.Application.Interfaces.Events;
 using eventsynс.Application.Models.Activity;
-using eventsynс.UI.Auth;
+using eventsynс.UI.Auth.Extensions;
 using eventsynс.UI.DTOs.Requests.Activities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

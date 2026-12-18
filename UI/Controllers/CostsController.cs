@@ -1,5 +1,5 @@
 using eventsynс.Application.Interfaces.Events;
-using eventsynс.UI.Auth;
+using eventsynс.UI.Auth.Extensions;
 using eventsynс.Application.Models.Cost;
 using eventsynс.UI.DTOs.Requests.Costs;
 using eventsynс.UI.DTOs.Responses;

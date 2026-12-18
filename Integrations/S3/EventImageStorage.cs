@@ -3,7 +3,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using eventsynс.Application.Interfaces.Storage;
 
-namespace eventsynс.Application.Services.Storage;
+namespace eventsynс.Integrations.S3;
 
 public class EventImageStorage : IEventImageStorage
 {

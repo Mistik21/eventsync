@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace eventsynс.UI.Auth;
+namespace eventsynс.UI.Auth.Extensions;
 
 internal static class ClaimsPrincipalExtensions
 {

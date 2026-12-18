@@ -1,3 +1,4 @@
+using eventsynс.UI.Auth.Extensions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 

@@ -2,7 +2,7 @@ using eventsynс.Application.Interfaces.Events;
 using eventsynс.Application.Models.Car;
 using eventsynс.Domain.Entities;
 using eventsynс.Domain.Repositories.Interfaces;
-using eventsynс.UI.Auth;
+using eventsynс.UI.Auth.Extensions;
 using eventsynс.UI.DTOs.Requests.Cars;
 using eventsynс.UI.DTOs.Responses;
 using Microsoft.AspNetCore.Authorization;
