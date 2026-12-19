@@ -154,9 +154,12 @@ jobs:
         run: |
           report="$(mktemp)"
           trap 'rm -f "$report"' EXIT
-          curl --silent --show-error --fail --retry 4 --retry-all-errors --retry-max-time 35 \
+          if ! curl --silent --show-error --fail-with-body --retry 4 --retry-all-errors --retry-max-time 35 \
             --connect-timeout 5 --max-time 10 --output "$report" \
             --write-out 'GET /api/analytics returned HTTP %{http_code}\n' \
-            "${ANALYTICS_ORIGIN%/}/api/analytics"
+            "${ANALYTICS_ORIGIN%/}/api/analytics"; then
+            jq -r '.code // empty | select(test("^[a-z_]+$"))' "$report" 2>/dev/null || true
+            exit 1
+          fi
           jq -e '(.metrics | length == 11) and (.monthly | type == "array")' "$report" > /dev/null
 

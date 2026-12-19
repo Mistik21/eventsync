@@ -3,6 +3,7 @@ using eventsynс.Domain;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace eventsynс.UI.ExceptionHandling;
 
@@ -15,8 +16,25 @@ public sealed class GlobalExceptionHandler(
         Exception exception,
         CancellationToken cancellationToken)
     {
+        var analytics = context.Request.Path.StartsWithSegments("/api/analytics");
         var (statusCode, title, detail, code) = exception switch
         {
+            PostgresException { SqlState: PostgresErrorCodes.UndefinedTable or PostgresErrorCodes.UndefinedColumn }
+                when analytics => (
+                    StatusCodes.Status503ServiceUnavailable,
+                    "Analytics unavailable",
+                    "The analytics database schema is incomplete.",
+                    "analytics_schema_missing"),
+            PostgresException { SqlState: PostgresErrorCodes.InsufficientPrivilege } when analytics => (
+                StatusCodes.Status503ServiceUnavailable,
+                "Analytics unavailable",
+                "The analytics storage permissions are incomplete.",
+                "analytics_db_permission"),
+            NpgsqlException when analytics => (
+                StatusCodes.Status503ServiceUnavailable,
+                "Analytics unavailable",
+                "The analytics database did not complete the request.",
+                "analytics_db_error"),
             BadHttpRequestException badRequest => (
                 badRequest.StatusCode,
                 "Bad request",
