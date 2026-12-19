@@ -12,7 +12,8 @@ public enum MetricAction
     PaymentMarked,
     PaymentDue,
     PaymentCompleted,
-    ReminderDelivered
+    ReminderDelivered,
+    CollectionOpened
 }
 
 public sealed class MetricEntry

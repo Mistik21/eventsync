@@ -124,6 +124,7 @@ public class Event
         }
 
         Debts = result;
+        RecordMetric(Organizer, MetricAction.CollectionOpened);
         foreach (var (userId, amount) in result.Where(debt => debt.Value > 0))
             RecordMetric(userId, MetricAction.PaymentDue);
     }

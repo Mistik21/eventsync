@@ -77,10 +77,29 @@ public class EventBudgetTests
 
         var records = db.ChangeTracker.Entries<MetricEntry>().ToList();
         Assert.All(records, record => Assert.Equal(EntityState.Added, record.State));
+        var opened = Assert.Single(records, record => record.Entity.Action == MetricAction.CollectionOpened);
+        Assert.Equal(organizer.Id, opened.Entity.UserId);
         Assert.Equal(3, records.Count(record => record.Entity.Action == MetricAction.PaymentDue));
         Assert.Equal(2, records.Count(record => record.Entity.Action == MetricAction.PaymentMarked));
         var completed = Assert.Single(records, record => record.Entity.Action == MetricAction.PaymentCompleted);
         Assert.Equal(organizer.Id, completed.Entity.UserId);
+    }
+
+    [Fact]
+    public void OpenCollection_RecordsOpeningEvenWhenNoPaymentIsDue()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql("Host=localhost;Database=eventsync_test").Options;
+        using var db = new AppDbContext(options);
+        var meetup = CreateEvent(0);
+        db.Attach(meetup);
+
+        meetup.OpenCollection();
+
+        var opened = Assert.Single(db.ChangeTracker.Entries<MetricEntry>());
+        Assert.Equal(MetricAction.CollectionOpened, opened.Entity.Action);
+        Assert.Equal(organizer.Id, opened.Entity.UserId);
+        Assert.Equal(EntityState.Added, opened.State);
     }
 
     [Theory]

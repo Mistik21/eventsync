@@ -16,7 +16,7 @@ public sealed class AnalyticsService(AppDbContext db)
         var events = db.Events.AsNoTracking().Where(e => e.EventStartTime >= start && e.EventStartTime <= end);
 
         var rows = await events.Select(e => new Outing(
-            e.Id, e.Organizer, e.EventStartTime, e.Participants.Count,
+            e.Id, e.Organizer, e.EventStartTime, e.CollectionStatus, e.Participants.Count,
             e.EventLocation.Address.Trim() != "" || e.EventLocation.Coordinates.Trim() != "",
             e.Expenses.Sum(expense => (long)expense.Amount),
             e.Cars.Sum(car => (long)car.Passengers.Count),
@@ -75,6 +75,7 @@ public sealed class AnalyticsService(AppDbContext db)
     private static AnalyticsMetrics Summarize(List<OutingMetrics> outings, List<MetricSurvey> surveys)
     {
         var completed = outings.Where(outing => outing.Started).ToList();
+        var knownCollectionOpening = completed.Where(outing => outing.OpenedEarly.HasValue).ToList();
         var financial = completed.Where(outing => outing.Due > 0).ToList();
         var ready = outings.Where(outing => outing.Event.HasLocation && outing.Event.Participants >= 8).ToList();
         var invited = outings.SelectMany(outing => outing.Invited).Distinct().Count();
@@ -87,7 +88,7 @@ public sealed class AnalyticsService(AppDbContext db)
             Average(time.Sum(response => 100m * (response.BeforeMinutes!.Value - response.Value) / response.BeforeMinutes.Value), time.Count),
             Percent(returned, invited),
             Percent(outings.Sum(outing => outing.ParticipantChecks), outings.Sum(outing => outing.Checks)),
-            Percent(financial.Count(outing => outing.ClosedEarly), financial.Count),
+            Percent(knownCollectionOpening.Count(outing => outing.OpenedEarly == true), knownCollectionOpening.Count),
             Percent(financial.Sum(outing => outing.PaidInTime), financial.Sum(outing => outing.Due)),
             Percent(financial.Sum(outing => outing.Reminded), financial.Sum(outing => outing.Event.Participants)),
             Percent(outings.Sum(outing => outing.OccupiedSeats), outings.Sum(outing => outing.Seats)),
@@ -102,8 +103,8 @@ public sealed class AnalyticsService(AppDbContext db)
         new(sample == 0 ? null : decimal.Round(total / sample, 1), sample);
     private static DateOnly MonthOf(DateTime date) => new(date.Year, date.Month, 1);
 
-    private sealed record Outing(Guid Id, Guid Organizer, DateTime Start, int Participants, bool HasLocation, long Expenses,
-        long OccupiedSeats, long Seats);
+    private sealed record Outing(Guid Id, Guid Organizer, DateTime Start, CollectionStatus CollectionStatus,
+        int Participants, bool HasLocation, long Expenses, long OccupiedSeats, long Seats);
 
     private sealed class OutingMetrics
     {
@@ -118,7 +119,7 @@ public sealed class AnalyticsService(AppDbContext db)
         public long Seats => Event.Seats;
         public long Due { get; }
         public long PaidInTime { get; }
-        public bool ClosedEarly { get; }
+        public bool? OpenedEarly { get; }
         public long Reminded { get; }
 
         public OutingMetrics(Outing outing, IEnumerable<MetricEntry> entries, DateTime now, int booking)
@@ -142,12 +143,20 @@ public sealed class AnalyticsService(AppDbContext db)
             var checks = actions[MetricAction.ChecklistAssigned].ToList();
             Checks = checks.Count;
             ParticipantChecks = checks.Count(entry => entry.UserId != outing.Organizer);
-            var due = actions[MetricAction.PaymentDue].Select(entry => entry.UserId).ToHashSet();
+            var dues = actions[MetricAction.PaymentDue];
+            // Opening a collection recorded the initial dues before the dedicated metric existed.
+            var openedAt = actions[MetricAction.CollectionOpened].Min(entry => (DateTime?)entry.At)
+                ?? dues.Min(entry => (DateTime?)entry.At);
+            if (openedAt is { } time)
+                OpenedEarly = outing.Start - time >= TimeSpan.FromDays(2);
+            else if (outing.CollectionStatus == CollectionStatus.NotStarted)
+                OpenedEarly = false;
+
+            var due = dues.Select(entry => entry.UserId).ToHashSet();
             var payments = actions[MetricAction.PaymentCompleted].Where(entry => due.Contains(entry.UserId))
                 .GroupBy(entry => entry.UserId).Select(group => group.Min(entry => entry.At)).ToList();
             Due = due.Count;
             PaidInTime = payments.Count(at => at <= outing.Start);
-            ClosedEarly = Due > 0 && payments.Count == Due && payments.All(at => at <= outing.Start.AddDays(-2));
             Reminded = actions[MetricAction.ReminderDelivered]
                 .Select(entry => entry.UserId).Distinct().Count();
         }
