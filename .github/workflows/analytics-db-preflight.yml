@@ -1,78 +1,18 @@
-name: Analytics database preflight
+name: Verify public analytics after migration
 on:
   push:
     branches: [codex/analytics-db-preflight]
-
 jobs:
-  inspect:
+  verify:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    env:
+      ORIGIN: https://bbaqeid3dadk9qdc98hp.containers.yandexcloud.net
     steps:
-      - uses: yc-actions/yc-iam-token@v1
-        id: iam
-        with:
-          yc-sa-json-credentials: ${{ secrets.YC_SA_JSON_CREDENTIALS }}
-      - name: Inspect database access
-        env:
-          YC_TOKEN: ${{ steps.iam.outputs.token }}
-          YC_FOLDER: ${{ secrets.YC_FOLDER_ID }}
+      - name: Verify the page and anonymous API
         shell: bash
         run: |
-          tmp="$(mktemp -d)"
-          trap 'rm -rf "$tmp"' EXIT
-          request() {
-            curl --silent --show-error --max-time 10 --output "$tmp/$1" --write-out '%{http_code}' \
-              --header "Authorization: Bearer $YC_TOKEN" "$2"
-          }
-          status="$(request clusters "https://mdb.api.cloud.yandex.net/managed-postgresql/v1/clusters?folderId=$YC_FOLDER")"
-          echo "Managed PostgreSQL cluster list HTTP $status"
-          if [[ "$status" == 200 ]]; then
-            jq -c '[.clusters[] | {id,name,health}]' "$tmp/clusters"
-          fi
-          status="$(request secret "https://lockbox.api.cloud.yandex.net/lockbox/v1/secrets/e6q5g00uaq06cn37ojug")"
-          echo "EventSync Lockbox metadata HTTP $status"
-          if [[ "$status" == 200 ]]; then
-            jq -c '[.currentVersion.payloadEntryKeys[]? | select(test("db|postgres|migration";"i"))]' "$tmp/secret"
-          fi
-          status="$(request payload 'https://payload.lockbox.api.cloud.yandex.net/lockbox/v1/secrets/e6q5g00uaq06cn37ojug/payload?versionId=e6qo494pb2964cb94cfq')"
-          echo "EventSync database connection lookup HTTP $status"
-          if [[ "$status" == 200 ]]; then
-            node - "$tmp/payload" <<'NODE'
-          const fs = require('node:fs');
-          const { spawnSync } = require('node:child_process');
-          const data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-          const entry = data.entries.find(entry => entry.key === 'db-connection-string');
-          const settings = new Map(Array.from((entry?.textValue ?? '').matchAll(/(?:^|;)\s*([^=;]+)\s*=\s*(?:"((?:[^"]|"")*)"|'((?:[^']|'')*)'|([^;]*))/g),
-            ([, key, double, single, plain]) => [key.trim().toLowerCase(), double?.replaceAll('""', '"') ?? single?.replaceAll("''", "'") ?? plain?.trim()]));
-          const host = settings.get('host') ?? settings.get('server') ?? '';
-          const role = settings.get('username') ?? settings.get('user id') ?? settings.get('user') ?? '';
-          if (/^[A-Za-z_][A-Za-z0-9_-]{0,62}$/.test(role)) console.log(`EventSync database role: ${role}`);
-          console.log(JSON.stringify({
-            managedPostgresql: /\.mdb\.(?:yandexcloud\.net|yandex\.net)/i.test(host),
-            privateAddress: /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(host),
-            alternateDatabaseKeys: data.entries.map(entry => entry.key).filter(key => key !== 'db-connection-string' && /(?:db|postgres|migration)/i.test(key))
-          }));
-          const modes = new Map(Object.entries({
-            disable: 'disable', allow: 'allow', prefer: 'prefer', require: 'require',
-            verifyca: 'verify-ca', verifyfull: 'verify-full'
-          }));
-          const sslMode = modes.get((settings.get('ssl mode') ?? 'prefer').replaceAll('-', '').toLowerCase());
-          if (!host || !sslMode) process.exit(0);
-          const sql = `SELECT json_build_object(
-            'databaseCreate', has_database_privilege(current_database(), 'CREATE'),
-            'schemaCreate', has_schema_privilege(current_schema(), 'CREATE'),
-            'eventsReference', has_table_privilege(to_regclass('"Events"'), 'REFERENCES'),
-            'historyInsert', has_table_privilege(to_regclass('"__EFMigrationsHistory"'), 'INSERT'),
-            'metricEntries', to_regclass('"MetricEntries"') IS NOT NULL)`;
-          const result = spawnSync('psql', ['-XAtw', '-v', 'ON_ERROR_STOP=1', '-c', sql], {
-            env: {...process.env, PGHOST: host, PGPORT: settings.get('port') ?? '5432',
-              PGUSER: settings.get('username') ?? settings.get('user id') ?? '',
-              PGPASSWORD: settings.get('password') ?? '',
-              PGDATABASE: settings.get('database') ?? '', PGSSLMODE: sslMode, PGCONNECT_TIMEOUT: '5'},
-            encoding: 'utf8', timeout: 8000
-          });
-          if (result.status === 0) console.log(JSON.stringify(JSON.parse(result.stdout)));
-          else console.log(JSON.stringify({databaseProbe: result.error?.code ?? (/timed out|timeout/i.test(result.stderr ?? '') ? 'timeout' : 'connection-failed')}));
-          NODE
-          fi
+          temp="$(mktemp)"
+          curl -fsS --max-time 10 -o "$temp" -w 'Page HTTP %{http_code}\n' "$ORIGIN/analytics"
+          grep -Fq '/js/analytics.js' "$temp"
+          curl -fsS --max-time 10 -o "$temp" -w 'API HTTP %{http_code}\n' "$ORIGIN/api/analytics?from=2026-09-21&to=2026-12-19"
+          jq -e '(.metrics | length == 11) and (.monthly | type == "array")' "$temp"
