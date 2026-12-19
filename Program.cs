@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 builder.Services.AddEventSyncServices(builder.Configuration);
 
 var app = builder.Build();
+await app.ApplyAnalyticsMigrationAsync();
 
 app.UseExceptionHandler();
 app.UseHttpsRedirection();

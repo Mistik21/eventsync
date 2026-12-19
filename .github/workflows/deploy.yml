@@ -135,6 +135,7 @@ jobs:
           revision-network-id: enphqfrmf1asvafuao75
           revision-env: |
             ASPNETCORE_ENVIRONMENT=Production
+            Analytics__ApplyMigrationOnStartup=true
             ${{ vars.TELEGRAM_RELAY_URL && format('Telegram__RelayUrl={0}', vars.TELEGRAM_RELAY_URL) || '' }}
             ObjectStorage__Bucket=${{ vars.OBJECT_STORAGE_BUCKET }}
           revision-secrets: |
@@ -145,4 +146,17 @@ jobs:
             ${{ vars.ANALYTICS_EDITOR_LOCKBOX_REFERENCE && format('Analytics__EditorKey={0}', vars.ANALYTICS_EDITOR_LOCKBOX_REFERENCE) || '' }}
             ObjectStorage__AccessKeyId=${{ vars.OBJECT_STORAGE_LOCKBOX_REFERENCE }}/access-key-id
             ObjectStorage__SecretAccessKey=${{ vars.OBJECT_STORAGE_LOCKBOX_REFERENCE }}/secret-access-key
+
+      - name: Verify the public analytics API
+        env:
+          ANALYTICS_ORIGIN: ${{ vars.EVENTSYNC_PUBLIC_URL || 'https://bbaqeid3dadk9qdc98hp.containers.yandexcloud.net' }}
+        shell: bash
+        run: |
+          report="$(mktemp)"
+          trap 'rm -f "$report"' EXIT
+          curl --silent --show-error --fail --retry 4 --retry-all-errors --retry-max-time 35 \
+            --connect-timeout 5 --max-time 10 --output "$report" \
+            --write-out 'GET /api/analytics returned HTTP %{http_code}\n' \
+            "${ANALYTICS_ORIGIN%/}/api/analytics"
+          jq -e '(.metrics | length == 11) and (.monthly | type == "array")' "$report" > /dev/null
 
