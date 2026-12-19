@@ -10,6 +10,7 @@ public class PagesController : Controller
     [HttpGet("/createEvent")]
     [HttpGet("/joinEvent")]
     [HttpGet("/profile")]
+    [HttpGet("/analytics")]
     [HttpGet("/event/{id:guid}")]
     [HttpGet("/event/{id:guid}/activities")]
     [HttpGet("/event/{id:guid}/drives")]

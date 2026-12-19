@@ -109,7 +109,7 @@ function Invite({ event, close }) {
     const [status, setStatus] = useState("");
     function share() {
         const url = new URL("https://t.me/share/url");
-        url.searchParams.set("url", "https://t.me/EventSync1_bot");
+        url.searchParams.set("url", `https://t.me/EventSync1_bot?startapp=${event.id}`);
         url.searchParams.set("text", `Приглашение на событие «${event.title}»\nКод приглашения: ${event.id}`);
         if (window.Telegram?.WebApp?.initData && window.Telegram.WebApp.openTelegramLink) window.Telegram.WebApp.openTelegramLink(url.href);
         else window.open(url.href, "_blank", "noopener,noreferrer");

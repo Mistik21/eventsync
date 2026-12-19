@@ -1,5 +1,7 @@
 using eventsynс.Domain.Entities;
+using eventsynс.Domain.Repositories;
 using EventSync.UnitTests.TestSupport;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace EventSync.UnitTests.Domain;
@@ -57,6 +59,28 @@ public class EventBudgetTests
 
         Assert.Equal(100, meetup.CollectedBudget);
         AssertDebts(meetup, 0, 100, 100);
+    }
+
+    [Fact]
+    public void PaymentMetrics_AreInsertedAlongsideTrackedEventChanges()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql("Host=localhost;Database=eventsync_test").Options;
+        using var db = new AppDbContext(options);
+        var meetup = CreateEvent(300);
+        db.Attach(meetup);
+
+        meetup.OpenCollection();
+        meetup.PayDebt(organizer.Id, 0);
+        meetup.PayDebt(organizer.Id, 40);
+        meetup.PayDebt(organizer.Id, 60);
+
+        var records = db.ChangeTracker.Entries<MetricEntry>().ToList();
+        Assert.All(records, record => Assert.Equal(EntityState.Added, record.State));
+        Assert.Equal(3, records.Count(record => record.Entity.Action == MetricAction.PaymentDue));
+        Assert.Equal(2, records.Count(record => record.Entity.Action == MetricAction.PaymentMarked));
+        var completed = Assert.Single(records, record => record.Entity.Action == MetricAction.PaymentCompleted);
+        Assert.Equal(organizer.Id, completed.Entity.UserId);
     }
 
     [Theory]

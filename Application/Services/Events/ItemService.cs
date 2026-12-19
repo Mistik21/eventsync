@@ -66,6 +66,7 @@ public class ItemService : IItemService
             EventAccess.RequireParticipant(eventDetails, currentUserId);
             var item = eventDetails.GetRequiredItem(itemId);
             item.AssignTo(currentUserId);
+            eventDetails.RecordMetric(currentUserId, MetricAction.ChecklistAssigned);
             return Task.CompletedTask;
         });
     }

@@ -1,4 +1,5 @@
 using eventsynс.Application.Extensions;
+using eventsynс.Application.Services.Analytics;
 using eventsynс.Domain;
 using eventsynс.Domain.Repositories;
 using eventsynс.Domain.Repositories.Interfaces;
@@ -17,6 +18,8 @@ internal static class ServiceCollectionExtensions
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IEventRepository, EventRepository>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<AnalyticsService>();
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));

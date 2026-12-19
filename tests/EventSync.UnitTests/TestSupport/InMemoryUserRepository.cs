@@ -15,8 +15,17 @@ internal sealed class InMemoryUserRepository(params User[] users) : IUserReposit
     public Task<User> GetByTelegramIdAsync(long telegramId) =>
         Task.FromResult(Users.SingleOrDefault(user => user.TelegramID == telegramId) ?? throw new KeyNotFoundException());
 
-    public Task<Dictionary<long, List<(string EventTitle, int Amount)>>> ListDebtorsAsync() =>
-        Task.FromResult(DebtsByTelegramId);
+    public List<PaymentReminder> DeliveredReminders { get; } = [];
+
+    public Task<Dictionary<long, List<PaymentReminder>>> ListDebtorsAsync() =>
+        Task.FromResult(DebtsByTelegramId.ToDictionary(pair => pair.Key,
+            pair => pair.Value.Select(debt => new PaymentReminder(Guid.Empty, Guid.Empty, debt.EventTitle, debt.Amount)).ToList()));
+
+    public Task RecordDeliveredRemindersAsync(IEnumerable<PaymentReminder> reminders, DateTime deliveredAt)
+    {
+        DeliveredReminders.AddRange(reminders);
+        return Task.CompletedTask;
+    }
 
     public void Add(User user) => Users.Add(user);
 

@@ -39,13 +39,13 @@ public class TelegramNotificationService : ITelegramNotificationService
         var errors = new List<Exception>();
         foreach (var debtor in debtors)
         {
-            var lines = debtor.Value.Select(debt =>
-                $"У вас долг по событию {debt.EventTitle}: {debt.Amount} ₽");
             try
             {
-                foreach (var batch in lines.Chunk(10))
+                foreach (var batch in debtor.Value.Chunk(10))
                 {
-                    await SendMessageAsync(debtor.Key, string.Join("\n", batch));
+                    var lines = batch.Select(debt => $"У вас долг по событию {debt.EventTitle}: {debt.Amount} ₽");
+                    await SendMessageAsync(debtor.Key, string.Join("\n", lines));
+                    await userRepository.RecordDeliveredRemindersAsync(batch, DateTime.UtcNow);
                 }
             }
             catch (Exception error) when (error is HttpRequestException or TaskCanceledException)

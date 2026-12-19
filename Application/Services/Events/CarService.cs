@@ -50,6 +50,7 @@ public class CarService : ICarService
                 data.LocationEnd
             );
             eventDetails.AddCar(car);
+            eventDetails.RecordMetric(currentUserId, MetricAction.RideCreated);
             return Task.CompletedTask;
         });
         return car!.Id;
@@ -94,6 +95,7 @@ public class CarService : ICarService
 
             var user = await userRepository.GetByIdAsync(currentUserId);
             car.AddPassenger(user);
+            eventDetails.RecordMetric(currentUserId, MetricAction.RideJoined);
         });
     }
 

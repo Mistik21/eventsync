@@ -106,6 +106,7 @@ public class EventService : IEventService
         {
             var user = await userRepository.GetByIdAsync(currentUserId);
             eventDetails.AddParticipant(user);
+            eventDetails.RecordMetric(currentUserId, MetricAction.JoinedEvent);
         });
     }
 

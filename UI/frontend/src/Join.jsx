@@ -4,9 +4,9 @@ import { eventIdPattern, eventPath, useNavigation } from "./navigation";
 import { Back, Cover, dateTime, Loading, useAddress } from "./ui";
 import "../../wwwroot/css/join-event.css";
 
-export default function Join() {
+export default function Join({ initialCode }) {
     const { navigate } = useNavigation();
-    const [code, setCode] = useState("");
+    const [code, setCode] = useState(initialCode ?? "");
     const [result, setResult] = useState(null);
     const [joining, setJoining] = useState(false);
     const [joinError, setJoinError] = useState("");
@@ -22,8 +22,10 @@ export default function Join() {
         const timer = setTimeout(async () => {
             try {
                 const invitation = await readJson(`${eventApi(id)}/invitation`, { signal: controller.signal });
+                await write(`/api/analytics/invitations/${id}`, "POST").catch(() => {});
                 if (!controller.signal.aborted) setResult({ id, invitation });
             } catch (error) {
+                if (error.status === 409) void write(`/api/analytics/invitations/${id}`, "POST").catch(() => {});
                 if (!controller.signal.aborted) setResult({ id, error });
             }
         }, 250);

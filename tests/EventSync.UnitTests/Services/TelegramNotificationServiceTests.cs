@@ -105,6 +105,7 @@ public class TelegramNotificationServiceTests
         Assert.Collection(error.InnerExceptions,
             failure => Assert.IsType<HttpRequestException>(failure),
             failure => Assert.IsType<HttpRequestException>(failure));
+        Assert.Equal("Пикник", Assert.Single(users.DeliveredReminders).EventTitle);
     }
 
     private sealed class RelayHandler(params (long ChatId, string Text, HttpStatusCode StatusCode)[] expectedRequests)

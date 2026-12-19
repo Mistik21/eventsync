@@ -258,6 +258,66 @@ namespace eventsynс.PostgresMigrations
                     b.ToTable("Items", (string)null);
                 });
 
+            modelBuilder.Entity("eventsynс.Domain.Entities.MetricEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VisitId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId", "Action");
+
+                    b.HasIndex("EventId", "UserId")
+                        .IsUnique()
+                        .HasFilter("\"Action\" = 0");
+
+                    b.ToTable("MetricEntries");
+                });
+
+            modelBuilder.Entity("eventsynс.Domain.Entities.MetricSurvey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("BeforeMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Metric")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
+
+                    b.ToTable("MetricSurveys");
+                });
+
             modelBuilder.Entity("eventsynс.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -431,6 +491,23 @@ namespace eventsynс.PostgresMigrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("eventsynс.Domain.Entities.MetricEntry", b =>
+                {
+                    b.HasOne("eventsynс.Domain.Entities.Event", null)
+                        .WithMany("MetricEntries")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("eventsynс.Domain.Entities.MetricSurvey", b =>
+                {
+                    b.HasOne("eventsynс.Domain.Entities.Event", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
             modelBuilder.Entity("eventsynс.Domain.Entities.Event", b =>
                 {
                     b.Navigation("Activities");
@@ -440,6 +517,8 @@ namespace eventsynс.PostgresMigrations
                     b.Navigation("Expenses");
 
                     b.Navigation("Items");
+
+                    b.Navigation("MetricEntries");
                 });
 #pragma warning restore 612, 618
         }

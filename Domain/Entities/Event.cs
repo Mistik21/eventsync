@@ -19,6 +19,7 @@ public class Event
     public IReadOnlyList<Car> Cars => cars;
     public string[] ImageEventUrl { get; private set; } = [];
     public IReadOnlyList<Cost> Expenses => expenses;
+    internal List<MetricEntry> MetricEntries { get; } = [];
     
     private readonly List<Cost> expenses = new();
     private readonly List<Activity> activities = new();
@@ -123,6 +124,8 @@ public class Event
         }
 
         Debts = result;
+        foreach (var (userId, amount) in result.Where(debt => debt.Value > 0))
+            RecordMetric(userId, MetricAction.PaymentDue);
     }
 
     public bool IsOpenCollection()
@@ -155,6 +158,16 @@ public class Event
         if (!IsOpenCollection() || amount<0 || amount>Debts[userId]) throw DomainConflict.CreateException();
         CollectedBudget += amount;
         Debts = new Dictionary<Guid, int>(Debts) { [userId] = Debts[userId]-amount };
+        if (amount > 0)
+        {
+            RecordMetric(userId, MetricAction.PaymentMarked);
+            if (Debts[userId] == 0) RecordMetric(userId, MetricAction.PaymentCompleted);
+        }
+    }
+
+    internal void RecordMetric(Guid userId, MetricAction action)
+    {
+        MetricEntries.Add(new MetricEntry { EventId = Id, UserId = userId, Action = action });
     }
 
     public void RemoveParticipant(Guid userId)

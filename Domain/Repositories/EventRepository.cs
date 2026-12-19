@@ -9,9 +9,12 @@ public class EventRepository : IEventRepository
 {
     private readonly AppDbContext db;
 
-    public EventRepository(AppDbContext db)
+    private readonly IHttpContextAccessor httpContext;
+
+    public EventRepository(AppDbContext db, IHttpContextAccessor httpContext)
     {
         this.db = db;
+        this.httpContext = httpContext;
     }
 
     public async Task<List<Event>> ListForOrganizerOrParticipantAsync(Guid userId)
@@ -60,6 +63,10 @@ public class EventRepository : IEventRepository
 
         var eventDetails = await GetEventByIdAsync(eventId);
         await change(eventDetails);
+        var visitHeader = httpContext.HttpContext?.Request.Headers["X-EventSync-Visit"].ToString();
+        if (Guid.TryParse(visitHeader, out var visitId))
+            foreach (var entry in eventDetails.MetricEntries)
+                entry.VisitId = visitId;
         await SavedAsync();
         await transaction.CommitAsync();
     }

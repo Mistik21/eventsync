@@ -60,7 +60,7 @@ jobs:
 
           entry="$(curl -fsS "$url/" | sed -n 's/.*src="\(\/react\/assets\/[^\"]*\.js\)".*/\1/p')"
           test -n "$entry"
-          for path in / /profile "$entry"; do
+          for path in / /profile /analytics "$entry"; do
             status="$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$url$path")"
             echo "$path returned HTTP $status"
             test "$status" = 200
@@ -131,6 +131,7 @@ jobs:
             Telegram__BotToken=e6q5g00uaq06cn37ojug/e6qo494pb2964cb94cfq/telegram-bot-token
             ${{ vars.TELEGRAM_RELAY_LOCKBOX_REFERENCE && format('Telegram__RelaySecret={0}', vars.TELEGRAM_RELAY_LOCKBOX_REFERENCE) || '' }}
             ${{ vars.TELEGRAM_REMINDER_LOCKBOX_REFERENCE && format('Telegram__ReminderSecret={0}', vars.TELEGRAM_REMINDER_LOCKBOX_REFERENCE) || '' }}
+            ${{ vars.ANALYTICS_EDITOR_LOCKBOX_REFERENCE && format('Analytics__EditorKey={0}', vars.ANALYTICS_EDITOR_LOCKBOX_REFERENCE) || '' }}
             ObjectStorage__AccessKeyId=${{ vars.OBJECT_STORAGE_LOCKBOX_REFERENCE }}/access-key-id
             ObjectStorage__SecretAccessKey=${{ vars.OBJECT_STORAGE_LOCKBOX_REFERENCE }}/secret-access-key
 

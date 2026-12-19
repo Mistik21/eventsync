@@ -2,6 +2,7 @@ using System.Diagnostics;
 using eventsynс.Application.Access;
 using eventsynс.Application.Interfaces.Events;
 using eventsynс.Application.Models.Activity;
+using eventsynс.Domain.Entities;
 using eventsynс.Domain.Repositories.Interfaces;
 using Activity = eventsynс.Domain.Entities.Activity;
 
@@ -42,6 +43,7 @@ public class ActivityService : IActivityService
             );
             activity.AddParticipant(user);
             eventDetails.AddActivity(activity);
+            eventDetails.RecordMetric(currentUserId, MetricAction.ActivityCreated);
         });
     }
 
@@ -82,6 +84,7 @@ public class ActivityService : IActivityService
             EventAccess.RequireParticipant(eventDetails, currentUserId);
             var activity = eventDetails.GetRequiredActivity(activityId);
             activity.AddParticipant(user);
+            eventDetails.RecordMetric(currentUserId, MetricAction.ActivityJoined);
         });
     }
 

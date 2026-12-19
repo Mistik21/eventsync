@@ -25,15 +25,15 @@ public class UserRepository : IUserRepository
             ?? throw new KeyNotFoundException();
     }
 
-    public async Task<Dictionary<long, List<(string EventTitle, int Amount)>>> ListDebtorsAsync()
+    public async Task<Dictionary<long, List<PaymentReminder>>> ListDebtorsAsync()
     {
         var debtsByUser = (await db.Events
-            .Select(e => new { e.Title, e.Debts })
+            .Select(e => new { e.Id, e.Title, e.Debts })
             .ToListAsync())
             .SelectMany(e => e.Debts,
-                (e, debt) => (UserId: debt.Key, EventTitle: e.Title, Amount: debt.Value))
+                (e, debt) => new PaymentReminder(e.Id, debt.Key, e.Title, debt.Value))
             .Where(debt => debt.Amount > 0)
-            .GroupBy(debt => debt.UserId, debt => (debt.EventTitle, debt.Amount))
+            .GroupBy(debt => debt.UserId)
             .ToDictionary(group => group.Key, group => group.ToList());
 
         if (debtsByUser.Count == 0) return [];
@@ -43,6 +43,22 @@ public class UserRepository : IUserRepository
             .Where(user => debtorIds.Contains(user.Id))
             .Select(user => new { user.Id, user.TelegramID })
             .ToDictionaryAsync(user => user.TelegramID, user => debtsByUser[user.Id]);
+    }
+
+    public async Task RecordDeliveredRemindersAsync(IEnumerable<PaymentReminder> reminders, DateTime deliveredAt)
+    {
+        var earliestStart = deliveredAt.AddDays(1);
+        var latestStart = deliveredAt.AddDays(2);
+        foreach (var reminder in reminders)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "MetricEntries" ("Id", "EventId", "UserId", "Action", "At")
+                SELECT {Guid.NewGuid()}, "Id", {reminder.UserId}, {(int)MetricAction.ReminderDelivered}, {deliveredAt}
+                FROM "Events" WHERE "Id" = {reminder.EventId}
+                    AND "EventStartTime" BETWEEN {earliestStart} AND {latestStart}
+                FOR KEY SHARE
+                """);
+        }
     }
 
     public async Task<int> SavedAsync()
