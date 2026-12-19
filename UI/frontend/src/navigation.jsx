@@ -11,7 +11,6 @@ export function parseRoute(url) {
     const pages = {
         "": "home", "/html/index.html": "home", "/profile": "profile", "/html/profile.html": "profile",
         "/createevent": "create", "/html/create-event.html": "create", "/joinevent": "join", "/html/join-event.html": "join",
-        "/analytics": "analytics",
     };
     const page = pages[path.toLowerCase()];
     if (page) return { page, code: page === "join" ? searchParams.get("code") : undefined };

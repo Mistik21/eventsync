@@ -60,11 +60,22 @@ jobs:
 
           entry="$(curl -fsS "$url/" | sed -n 's/.*src="\(\/react\/assets\/[^\"]*\.js\)".*/\1/p')"
           test -n "$entry"
-          for path in / /profile /analytics "$entry"; do
+          for path in / /profile "$entry"; do
             status="$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$url$path")"
             echo "$path returned HTTP $status"
             test "$status" = 200
           done
+
+          analytics="$(curl -fsS --max-time 5 "$url/analytics")"
+          grep -Fq '/js/analytics.js' <<< "$analytics"
+          grep -Fq '/css/analytics.css' <<< "$analytics"
+          if grep -Eq '/react/|telegram\.org' <<< "$analytics"; then
+            echo "Analytics must load independently of the React and Telegram entry points."
+            exit 1
+          fi
+          curl -fsS --max-time 5 -o /dev/null "$url/js/analytics.js"
+          curl -fsS --max-time 5 -o /dev/null "$url/js/uuid.js"
+          curl -fsS --max-time 5 -o /dev/null "$url/css/analytics.css"
 
       - name: Save verified Docker image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

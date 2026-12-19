@@ -1,6 +1,5 @@
 import { profileUrl, useResource } from "./api";
 import { Back, ResourceStatus } from "./ui";
-import { Link } from "./navigation";
 import { getInitials } from "./current-user.js";
 import "../../wwwroot/css/profile.css";
 
@@ -19,6 +18,6 @@ export default function Profile() {
                 <div className="profile-stat"><dt>Организовано</dt><dd>{profile.attendedOrganizerCount ?? "—"}</dd></div>
             </dl>
         </>}
-        <p><Link to="/analytics">Аналитика EventSync →</Link></p>
+        <p><a href="/analytics">Аналитика EventSync →</a></p>
     </main>;
 }

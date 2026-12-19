@@ -12,7 +12,6 @@ const Event = lazy(loadEvent);
 const Profile = lazy(loadProfile);
 const EventForm = lazy(() => import("./EventForm"));
 const Join = lazy(() => import("./Join"));
-const Analytics = lazy(() => import("./Analytics"));
 
 if (window.eventSyncEvents) void refresh(eventsUrl);
 
@@ -44,7 +43,7 @@ function App() {
         if (home) setVisitedHome(true);
         if (route.page === "event" || route.page === "edit") void refresh(eventApi(route.id));
         if (route.page === "profile") void refresh(profileUrl);
-        document.title = `${{ home: "Мои события", profile: "Профиль", create: "Новое событие", join: "Приглашение", edit: "Редактирование", event: "Событие", analytics: "Аналитика" }[route.page] ?? "Страница не найдена"} · EventSync`;
+        document.title = `${{ home: "Мои события", profile: "Профиль", create: "Новое событие", join: "Приглашение", edit: "Редактирование", event: "Событие" }[route.page] ?? "Страница не найдена"} · EventSync`;
     }, [home, route.page, route.id]);
 
     function prepareEvent(id) {
@@ -64,7 +63,6 @@ function App() {
         case "create": page = <EventForm />; break;
         case "edit": page = <EventForm key={route.id} id={route.id} />; break;
         case "join": page = <Join key={route.code} initialCode={route.code} />; break;
-        case "analytics": page = <Analytics />; break;
         case "home": break;
         default: page = <main className="events-screen"><p>Страница не найдена.</p><Link to="/">Мои события</Link></main>;
     }

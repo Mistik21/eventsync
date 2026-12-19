@@ -22,7 +22,7 @@
             sdk.onerror = () => { clearTimeout(timeout); resolve(); };
             document.head.append(sdk);
         });
-        if (!/^\/analytics\/?$/i.test(location.pathname)) window.loadEventSyncTelegram();
+        window.loadEventSyncTelegram();
     </script>
 </head>
 <body>

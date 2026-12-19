@@ -1,3 +1,11 @@
+.analytics-shell,
+.analytics-shell * {
+    box-sizing: border-box;
+}
+
+.analytics-shell [hidden] { display: none !important; }
+.analytics-shell :is(input, select, button) { font: inherit; }
+
 .analytics-shell {
     --ink: #16251f;
     --soft-ink: #51645a;
@@ -7,6 +15,9 @@
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
     min-height: 100dvh;
+    margin: 0;
+    color-scheme: light;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
     color: var(--ink);
     background: var(--canvas);
 }
@@ -113,7 +124,7 @@
     font-size: 14px;
     font-weight: 700;
 }
-.analytics-metric-title span { color: var(--accent); }
+.analytics-metric-title span[aria-hidden] { color: var(--accent); }
 .analytics-metric-value { margin-top: 14px; gap: 7px; }
 .analytics-metric-value strong { font-size: clamp(23px, 3vw, 33px); line-height: 1; letter-spacing: -.06em; white-space: nowrap; }
 .analytics-metric-value span { padding: 4px 7px; border-radius: 7px; color: #506258; background: #eff3ef; font-size: 11px; font-weight: 650; white-space: nowrap; }
@@ -129,6 +140,7 @@
 .analytics-survey form { margin-top: 16px; }
 .analytics-survey fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .analytics-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 12px; }
+#survey-fields { display: contents; }
 .analytics-form-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 650; }
 .analytics-primary { margin-top: 13px; border: 0; border-radius: 8px; padding: 10px 15px; color: white; background: var(--accent); font-weight: 650; }
 .analytics-survey p { font-size: 13px; }

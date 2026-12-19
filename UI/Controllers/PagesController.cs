@@ -10,7 +10,6 @@ public class PagesController : Controller
     [HttpGet("/createEvent")]
     [HttpGet("/joinEvent")]
     [HttpGet("/profile")]
-    [HttpGet("/analytics")]
     [HttpGet("/event/{id:guid}")]
     [HttpGet("/event/{id:guid}/activities")]
     [HttpGet("/event/{id:guid}/drives")]
@@ -31,4 +30,8 @@ public class PagesController : Controller
     [HttpGet("/html/participants.html")]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Frontend() => File("~/react/index.html", "text/html");
+
+    [HttpGet("/analytics")]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Analytics() => File("~/html/analytics.html", "text/html; charset=utf-8");
 }

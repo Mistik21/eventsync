@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102c22">
+    <title>Аналитика EventSync</title>
+    <link rel="stylesheet" href="/css/analytics.css">
+    <script type="module" src="/js/analytics.js"></script>
+</head>
+<body class="analytics-shell">
+    <aside class="analytics-sidebar">
+        <a class="analytics-brand" href="/"><span aria-hidden="true">▥</span>EventSync</a>
+        <nav aria-label="Разделы аналитики">
+            <a href="#overview">Обзор</a>
+            <a href="#participation">Участие и подготовка</a>
+            <a href="#business">Потенциал монетизации</a>
+            <a href="#surveys">Опросы</a>
+        </nav>
+        <a class="analytics-back" href="/">← К событиям</a>
+    </aside>
+    <main class="analytics-main" id="overview">
+        <header class="analytics-heading">
+            <div><h1>Аналитика EventSync</h1><p>Участие, бюджет и организация выездов</p></div>
+            <div class="analytics-filters" aria-label="Период отчёта">
+                <label>С <input id="from-date" aria-label="Начало периода" type="date" min="2000-01-01" max="2100-12-31"></label>
+                <label>По <input id="to-date" aria-label="Конец периода" type="date" min="2000-01-01" max="2100-12-31"></label>
+                <button id="all-time" type="button">Всё время</button>
+            </div>
+        </header>
+        <noscript><p class="analytics-notice">Для загрузки показателей нужен JavaScript.</p></noscript>
+        <div id="report-notice" class="analytics-notice" hidden>
+            <span id="report-message" role="status"></span>
+            <button id="retry-report" type="button" hidden>Повторить</button>
+        </div>
+        <section class="analytics-trend" aria-labelledby="analytics-trend-title">
+            <div class="analytics-trend-header">
+                <div><h2 id="analytics-trend-title">Динамика по месяцам</h2><p>До 12 месяцев, в которых есть данные</p></div>
+                <label>
+                    <span class="analytics-sr-only">Показатель на диаграмме</span>
+                    <select id="trend-metric"></select>
+                </label>
+            </div>
+            <div id="trend-chart" class="analytics-chart" hidden>
+                <div id="trend-axis" class="analytics-axis" aria-hidden="true"></div>
+                <div id="trend-plot" class="analytics-plot"></div>
+            </div>
+            <div id="trend-legend" class="analytics-legend" hidden><span>Фактическое значение</span><span id="trend-goal"></span></div>
+            <div id="trend-empty" class="analytics-empty" hidden>
+                <span aria-hidden="true">▥</span>
+                <strong>Пока нет данных за этот период</strong>
+                <p>Выберите другой показатель или измените даты.</p>
+            </div>
+        </section>
+        <section id="participation" class="analytics-group" aria-labelledby="participation-title">
+            <h2 id="participation-title">Участие и подготовка</h2><div class="analytics-grid"></div>
+        </section>
+        <section id="business" class="analytics-group" aria-labelledby="business-title">
+            <h2 id="business-title">Потенциал монетизации</h2><div class="analytics-grid"></div>
+        </section>
+        <section id="surveys" class="analytics-group" aria-labelledby="surveys-title">
+            <h2 id="surveys-title">Опросы</h2><div class="analytics-grid"></div>
+        </section>
+        <p class="analytics-method">Период считается по дате начала выезда или дате ответа опроса. История действий и сроков собирается с момента запуска аналитики.</p>
+        <details class="analytics-survey">
+            <summary>Добавить ответ опроса</summary>
+            <form id="survey-form">
+                <fieldset>
+                    <div class="analytics-form-grid">
+                        <label>Показатель
+                            <select name="metric">
+                                <option value="timeSaved">Экономия времени</option>
+                                <option value="workloadReduced">Снятая нагрузка</option>
+                                <option value="beforeBooking">Создание до бронирования</option>
+                            </select>
+                        </label>
+                        <label>Дата ответа<input name="date" type="date" required min="2000-01-01"></label>
+                        <div id="survey-fields"></div>
+                        <label>Ключ редактора<input name="key" type="password" autocomplete="off" required></label>
+                    </div>
+                    <button class="analytics-primary" type="submit">Сохранить ответ</button>
+                </fieldset>
+                <p id="survey-status" role="status" hidden></p>
+            </form>
+        </details>
+    </main>
+    <template id="metric-card">
+        <article class="analytics-metric">
+            <button type="button" class="analytics-metric-title"><span class="metric-name"></span><span aria-hidden="true">↗</span></button>
+            <div class="analytics-metric-value"><strong>—</strong><span></span></div>
+            <div class="analytics-meter" aria-hidden="true"><div></div></div>
+            <p></p><small>Недостаточно данных</small>
+        </article>
+    </template>
+    <template id="trend-column">
+        <div class="analytics-column" tabindex="0">
+            <div class="analytics-column-track"><span class="analytics-column-bar"></span><span class="analytics-column-value"></span></div>
+            <span class="analytics-month"></span>
+        </div>
+    </template>
+    <template id="timeSaved-fields">
+        <label>До EventSync, минут<input name="beforeMinutes" type="number" min="1" max="525600" required></label>
+        <label>С EventSync, минут<input name="value" type="number" min="0" max="525600" required></label>
+    </template>
+    <template id="workloadReduced-fields">
+        <label>Доля снятой нагрузки, %<input name="value" type="number" min="0" max="100" required></label>
+    </template>
+    <template id="beforeBooking-fields">
+        <label>Код выезда<input name="eventId" type="text" required autocomplete="off"></label>
+        <label>Когда создали выезд?
+            <select name="value" required>
+                <option value="" selected disabled>Выберите ответ</option>
+                <option value="1">До бронирования</option>
+                <option value="0">После бронирования</option>
+            </select>
+        </label>
+    </template>
+</body>
+</html>
