@@ -40,9 +40,37 @@ jobs:
           if [[ "$status" == 200 ]]; then
             node - "$tmp/payload" <<'NODE'
           const fs = require('node:fs');
+          const { spawnSync } = require('node:child_process');
           const data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
           const entry = data.entries.find(entry => entry.key === 'db-connection-string');
-          const host = /(?:^|;)\s*(?:Host|Server)\s*=\s*([^;]+)/i.exec(entry?.textValue ?? '')?.[1] ?? '';
-          console.log(JSON.stringify({ managedPostgresql: /\.mdb\.(?:yandexcloud\.net|yandex\.net)/i.test(host), connectionFound: Boolean(host) }));
+          const settings = new Map(Array.from((entry?.textValue ?? '').matchAll(/(?:^|;)\s*([^=;]+)\s*=\s*(?:"((?:[^"]|"")*)"|'((?:[^']|'')*)'|([^;]*))/g),
+            ([, key, double, single, plain]) => [key.trim().toLowerCase(), double?.replaceAll('""', '"') ?? single?.replaceAll("''", "'") ?? plain?.trim()]));
+          const host = settings.get('host') ?? settings.get('server') ?? '';
+          console.log(JSON.stringify({
+            managedPostgresql: /\.mdb\.(?:yandexcloud\.net|yandex\.net)/i.test(host),
+            privateAddress: /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(host),
+            alternateDatabaseKeys: data.entries.map(entry => entry.key).filter(key => key !== 'db-connection-string' && /(?:db|postgres|migration)/i.test(key))
+          }));
+          const modes = new Map(Object.entries({
+            disable: 'disable', allow: 'allow', prefer: 'prefer', require: 'require',
+            verifyca: 'verify-ca', verifyfull: 'verify-full'
+          }));
+          const sslMode = modes.get((settings.get('ssl mode') ?? 'prefer').replaceAll('-', '').toLowerCase());
+          if (!host || !sslMode) process.exit(0);
+          const sql = `SELECT json_build_object(
+            'databaseCreate', has_database_privilege(current_database(), 'CREATE'),
+            'schemaCreate', has_schema_privilege(current_schema(), 'CREATE'),
+            'eventsReference', has_table_privilege(to_regclass('"Events"'), 'REFERENCES'),
+            'historyInsert', has_table_privilege(to_regclass('"__EFMigrationsHistory"'), 'INSERT'),
+            'metricEntries', to_regclass('"MetricEntries"') IS NOT NULL)`;
+          const result = spawnSync('psql', ['-XAtw', '-v', 'ON_ERROR_STOP=1', '-c', sql], {
+            env: {...process.env, PGHOST: host, PGPORT: settings.get('port') ?? '5432',
+              PGUSER: settings.get('username') ?? settings.get('user id') ?? '',
+              PGPASSWORD: settings.get('password') ?? '',
+              PGDATABASE: settings.get('database') ?? '', PGSSLMODE: sslMode, PGCONNECT_TIMEOUT: '5'},
+            encoding: 'utf8', timeout: 8000
+          });
+          if (result.status === 0) console.log(JSON.stringify(JSON.parse(result.stdout)));
+          else console.log(JSON.stringify({databaseProbe: result.error?.code ?? (/timed out|timeout/i.test(result.stderr ?? '') ? 'timeout' : 'connection-failed')}));
           NODE
           fi
