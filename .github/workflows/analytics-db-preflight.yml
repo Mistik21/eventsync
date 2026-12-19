@@ -1,0 +1,48 @@
+name: Analytics database preflight
+on:
+  push:
+    branches: [codex/analytics-db-preflight]
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: yc-actions/yc-iam-token@v1
+        id: iam
+        with:
+          yc-sa-json-credentials: ${{ secrets.YC_SA_JSON_CREDENTIALS }}
+      - name: Inspect database access
+        env:
+          YC_TOKEN: ${{ steps.iam.outputs.token }}
+          YC_FOLDER: ${{ secrets.YC_FOLDER_ID }}
+        shell: bash
+        run: |
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          request() {
+            curl --silent --show-error --max-time 10 --output "$tmp/$1" --write-out '%{http_code}' \
+              --header "Authorization: Bearer $YC_TOKEN" "$2"
+          }
+          status="$(request clusters "https://mdb.api.cloud.yandex.net/managed-postgresql/v1/clusters?folderId=$YC_FOLDER")"
+          echo "Managed PostgreSQL cluster list HTTP $status"
+          if [[ "$status" == 200 ]]; then
+            jq -c '[.clusters[] | {id,name,health}]' "$tmp/clusters"
+          fi
+          status="$(request secret "https://lockbox.api.cloud.yandex.net/lockbox/v1/secrets/e6q5g00uaq06cn37ojug")"
+          echo "EventSync Lockbox metadata HTTP $status"
+          if [[ "$status" == 200 ]]; then
+            jq -c '[.currentVersion.payloadEntryKeys[]? | select(test("db|postgres|migration";"i"))]' "$tmp/secret"
+          fi
+          status="$(request payload 'https://payload.lockbox.api.cloud.yandex.net/lockbox/v1/secrets/e6q5g00uaq06cn37ojug/payload?versionId=e6qo494pb2964cb94cfq')"
+          echo "EventSync database connection lookup HTTP $status"
+          if [[ "$status" == 200 ]]; then
+            node - "$tmp/payload" <<'NODE'
+          const fs = require('node:fs');
+          const data = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          const entry = data.entries.find(entry => entry.key === 'db-connection-string');
+          const host = /(?:^|;)\s*(?:Host|Server)\s*=\s*([^;]+)/i.exec(entry?.textValue ?? '')?.[1] ?? '';
+          console.log(JSON.stringify({ managedPostgresql: /\.mdb\.(?:yandexcloud\.net|yandex\.net)/i.test(host), connectionFound: Boolean(host) }));
+          NODE
+          fi
