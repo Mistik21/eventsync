@@ -20,6 +20,7 @@ internal static class ServiceCollectionExtensions
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddHttpContextAccessor();
         services.AddScoped<AnalyticsService>();
+        services.AddSingleton<AnalyticsMigrationState>();
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("DefaultConnection")));

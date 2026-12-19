@@ -119,6 +119,14 @@ jobs:
           docker tag "eventsync:$GITHUB_SHA" "$registry_image"
           docker push "$registry_image"
 
+      - name: Create analytics verification key
+        id: analytics_probe
+        shell: bash
+        run: |
+          key="$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
       - name: Deploy new revision
         uses: yc-actions/yc-sls-container-deploy@v5
         with:
@@ -136,6 +144,7 @@ jobs:
           revision-env: |
             ASPNETCORE_ENVIRONMENT=Production
             Analytics__ApplyMigrationOnStartup=true
+            Analytics__DeploymentProbeKey=${{ steps.analytics_probe.outputs.key }}
             ${{ vars.TELEGRAM_RELAY_URL && format('Telegram__RelayUrl={0}', vars.TELEGRAM_RELAY_URL) || '' }}
             ObjectStorage__Bucket=${{ vars.OBJECT_STORAGE_BUCKET }}
           revision-secrets: |
@@ -150,6 +159,7 @@ jobs:
       - name: Verify the public analytics API
         env:
           ANALYTICS_ORIGIN: ${{ vars.EVENTSYNC_PUBLIC_URL || 'https://bbaqeid3dadk9qdc98hp.containers.yandexcloud.net' }}
+          ANALYTICS_PROBE_KEY: ${{ steps.analytics_probe.outputs.key }}
         shell: bash
         run: |
           report="$(mktemp)"
@@ -159,6 +169,10 @@ jobs:
             --write-out 'GET /api/analytics returned HTTP %{http_code}\n' \
             "${ANALYTICS_ORIGIN%/}/api/analytics"; then
             jq -r '.code // empty | select(test("^[a-z_]+$"))' "$report" 2>/dev/null || true
+            curl --silent --show-error --connect-timeout 5 --max-time 10 \
+              --header "X-Analytics-Deployment-Probe: $ANALYTICS_PROBE_KEY" \
+              --output "$report" "${ANALYTICS_ORIGIN%/}/api/analytics" || true
+            jq -c '.diagnostics // empty' "$report" 2>/dev/null || true
             exit 1
           fi
           jq -e '(.metrics | length == 11) and (.monthly | type == "array")' "$report" > /dev/null

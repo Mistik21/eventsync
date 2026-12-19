@@ -1,5 +1,8 @@
 using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Text;
 using eventsynс.Domain;
+using eventsynс.Startup;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -131,6 +134,19 @@ public sealed class GlobalExceptionHandler(
         };
         problem.Extensions["code"] = code;
         problem.Extensions["traceId"] = context.TraceIdentifier;
+        if (analytics && statusCode >= 500 && VerifiedDeploymentProbe(context))
+        {
+            var migration = context.RequestServices.GetRequiredService<AnalyticsMigrationState>();
+            var postgres = exception as PostgresException;
+            problem.Extensions["diagnostics"] = new
+            {
+                migrationPhase = migration.Phase,
+                migrationFailure = migration.Failure,
+                databaseCode = postgres?.SqlState,
+                missingObject = postgres?.SqlState is PostgresErrorCodes.UndefinedTable or PostgresErrorCodes.UndefinedColumn
+                    ? postgres.MessageText : null
+            };
+        }
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
@@ -138,5 +154,13 @@ public sealed class GlobalExceptionHandler(
             ProblemDetails = problem,
             Exception = exception
         });
+    }
+
+    private static bool VerifiedDeploymentProbe(HttpContext context)
+    {
+        var expected = context.RequestServices.GetRequiredService<IConfiguration>()["Analytics:DeploymentProbeKey"];
+        return !string.IsNullOrEmpty(expected)
+            && context.Request.Headers["X-Analytics-Deployment-Probe"] is [string provided]
+            && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(provided));
     }
 }
