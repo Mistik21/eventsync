@@ -46,6 +46,8 @@ jobs:
           const settings = new Map(Array.from((entry?.textValue ?? '').matchAll(/(?:^|;)\s*([^=;]+)\s*=\s*(?:"((?:[^"]|"")*)"|'((?:[^']|'')*)'|([^;]*))/g),
             ([, key, double, single, plain]) => [key.trim().toLowerCase(), double?.replaceAll('""', '"') ?? single?.replaceAll("''", "'") ?? plain?.trim()]));
           const host = settings.get('host') ?? settings.get('server') ?? '';
+          const role = settings.get('username') ?? settings.get('user id') ?? settings.get('user') ?? '';
+          if (/^[A-Za-z_][A-Za-z0-9_-]{0,62}$/.test(role)) console.log(`EventSync database role: ${role}`);
           console.log(JSON.stringify({
             managedPostgresql: /\.mdb\.(?:yandexcloud\.net|yandex\.net)/i.test(host),
             privateAddress: /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(host),
